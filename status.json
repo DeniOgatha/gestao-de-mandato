@@ -1,0 +1,22 @@
+{
+ "execucao": "2026-12-17",
+ "avisos": [
+  "cota da Câmara 2023: fonte trouxe R$ 176,799,163 contra R$ 217,663,016 antes; ficaram os valores anteriores",
+  "cota da Câmara 2024: fonte trouxe R$ 188,910,646 contra R$ 225,033,777 antes; ficaram os valores anteriores",
+  "cota da Câmara 2025: fonte trouxe R$ 196,395,875 contra R$ 221,073,784 antes; ficaram os valores anteriores"
+ ],
+ "camaraAte": "2026-12-17",
+ "proposicoes": 428296,
+ "deputadosComProposicoes": 700,
+ "listas": {
+  "156190": 2806,
+  "220705": 178
+ },
+ "parlamentaresComCota": 754,
+ "pessoasComNoticias": 953,
+ "falhasNoticias": 0,
+ "kb": {
+  "camara": 414,
+  "federal": 1744
+ }
+}
