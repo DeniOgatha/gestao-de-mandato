@@ -1034,7 +1034,7 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let
 const MUN_BASE = ['Campo Sereno', 'Vale Serena', 'Serra Clara', 'Porto Aurora', 'Lagoa Mansa', 'Pedra Alta', 'Rio Sereno', 'Bom Retiro do Vale', 'Monte Claro', 'Várzea Nova', 'Colina Verde', 'Águas Mansas'];
 const PERFIS_MANDATO = {
   vereador: { id: 'vereador', rotulo: 'Vereador(a)', curto: 'Vereador', cargo: 'Vereadora', trat: 'vereadora', titulo: 'Ver.', casa: 'Câmara Municipal de Campo Sereno', legislatura: '2025–2028',
-    pares: 'vereadores', base: 'bairro', ocultas: ['federal', 'orcamento-federal'], legD: 'Proposições na Câmara Municipal e parlamentares do partido',
+    pares: 'vereadores', base: 'bairro', ocultas: ['federal', 'orcamento-federal', 'emendas'], legD: 'Proposições na Câmara Municipal e parlamentares do partido',
     cat3: 'Iluminação pública', feeds: ['Campo Sereno', 'Marta Lacerda', 'transporte coletivo'],
     orgaos: ['Secretaria de Saúde', 'Secretaria de Obras', 'Secretaria de Serviços Urbanos', 'Secretaria de Educação', 'Secretaria de Assistência Social', 'Secretaria de Segurança', 'Secretaria de Meio Ambiente', 'Secretaria de Mobilidade',
       'Guarda Municipal', 'Serviço municipal de água e esgoto', 'Procon municipal', 'Defesa Civil municipal', 'Secretaria de Fazenda', 'Secretaria de Habitação', 'Secretaria de Cultura'],
@@ -1042,7 +1042,7 @@ const PERFIS_MANDATO = {
     comissoes: ['Justiça e Redação', 'Finanças e Orçamento', 'Saúde e Assistência', 'Educação e Cultura', 'Obras e Urbanismo', '—'],
     elei: { anos: ['2024', '2020'], prop: 'Vereador', maj: 'Prefeito' } },
   estadual: { id: 'estadual', rotulo: 'Deputado(a) estadual', curto: 'Deputado estadual', cargo: 'Deputada estadual', trat: 'deputada', titulo: 'Dep.', casa: 'Assembleia Legislativa', legislatura: '2023–2027',
-    pares: 'deputados estaduais', base: 'municipio', ocultas: ['federal', 'orcamento-federal'], legD: 'Proposições na Assembleia e parlamentares do partido',
+    pares: 'deputados estaduais', base: 'municipio', ocultas: ['federal', 'orcamento-federal', 'emendas'], legD: 'Proposições na Assembleia e parlamentares do partido',
     cat3: 'Saneamento e energia', feeds: ['Assembleia Legislativa', 'Marta Lacerda', 'saúde regional'],
     orgaos: ['Secretaria Estadual de Saúde', 'Departamento de Estradas de Rodagem (DER)', 'Agência reguladora estadual', 'Secretaria Estadual de Educação', 'Secretaria Estadual de Assistência Social', 'Secretaria de Segurança Pública', 'Secretaria Estadual de Meio Ambiente', 'Secretaria Estadual de Infraestrutura e Mobilidade',
       'Detran', 'Polícia Militar', 'Polícia Civil', 'Defensoria Pública', 'Secretaria da Fazenda (Sefaz)', 'Companhia estadual de saneamento', 'Defesa Civil estadual'],
@@ -1069,7 +1069,8 @@ const PERFIL_ID = (() => {
     const P = ['Carga inicial', 'Trilha iniciada', 'Migração de dados', 'Aviso de uso lido', 'Entrada com senha', 'Saída', 'Bloqueio por inatividade',
       'Sessão iniciada', 'Aviso de fila enviado', 'Aviso exibido ao atendente', 'Perfil do mandato alterado'];
     const uso = e => e && !P.includes(e.tipo) && !(e.dados && e.dados.exemplo === true);
-    if (o && ((o.registro || []).some(uso) || (o.trilha || []).some(uso))) { localStorage.setItem(PERFIL_KEY, 'vereador'); return 'vereador'; }
+    const cofre = localStorage.getItem('gestao-mandato-demo-v1' + (amb === 'producao' ? '' : '-' + amb) + '-cofre');
+    if (cofre || (o && ((o.registro || []).some(uso) || (o.trilha || []).some(uso)))) { localStorage.setItem(PERFIL_KEY, 'vereador'); return 'vereador'; }
   } catch (e) {}
   return 'federal';
 })();
@@ -2781,7 +2782,7 @@ function vRelatorios() {
   return `<div class="wrap">${head('Relatórios', 'Monte listas de qualquer módulo, salve como modelo e leve para a planilha.')}
   <div class="grid-3">
     <section class="panel"><div class="panel-h"><h2>Configuração</h2></div><div class="panel-b cfg">
-      <div class="fld"><label for="rel-mod">Módulo</label><select id="rel-mod">${Object.entries(REL).map(([k, v]) => `<option value="${k}" ${st.mod === k ? 'selected' : ''}>${v.l}</option>`).join('')}</select></div>
+      <div class="fld"><label for="rel-mod">Módulo</label><select id="rel-mod">${Object.entries(REL).filter(([k]) => PM.id === 'federal' || k !== 'emendas').map(([k, v]) => `<option value="${k}" ${st.mod === k ? 'selected' : ''}>${v.l}</option>`).join('')}</select></div>
       <div class="fld"><span class="lbl">Colunas</span><div class="checks">${Object.entries(M.cols).map(([k, [l]]) => `<label><input type="checkbox" data-relcol="${k}" ${st.cols.includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>
       <div class="fld"><label for="rel-f">Filtrar por ${M.f[0].toLowerCase()}</label><select id="rel-f"><option value="">Sem filtro</option>${M.f[1].map(o => `<option ${st.fv === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>
       <div class="inline-add"><input id="rel-nome" placeholder="Nome do modelo" aria-label="Nome do modelo"><button type="button" class="btn" data-act="rel-save">Salvar modelo</button></div>
@@ -9021,7 +9022,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     carteira: [ID,
       { k: 'codigo', l: 'Código', t: 'text' },
       { k: 'numEmenda', l: 'Nº da emenda', t: 'text', apelidos: ['numero emenda', 'numero da emenda', 'nº da emenda', 'n da emenda', 'emenda'] },
-      { k: 'codCgu', l: 'Código na CGU', t: 'text' },
+      ...(PM.id === 'federal' ? [{ k: 'codCgu', l: 'Código na CGU', t: 'text' }] : []),
       { k: 'exercicio', l: 'Exercício', t: 'text' },
       { k: 'tipo', l: 'Tipo', t: 'select', o: BS_TIPOS_EMENDA, ler: x => (BS_FLUXOS[x.tipo] || {}).curto || x.tipo || '' },
       { k: 'autor', l: 'Autor', t: 'text', ler: x => x.autor || (!x.exemplo && titular() ? nomeP(titular()) : '') },
@@ -9392,7 +9393,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       create: x => { if (!x.numero) x.numero = bsProxReuniao(x.data); },
       fields: [
         { k: 'data', l: 'Data', t: 'date', req: 1 },
-        { k: 'comQuem', l: 'Com quem', req: 1, dica: 'Diga com quem foi a reunião. Ex.: Assessoria do Ministério da Saúde' },
+        { k: 'comQuem', l: 'Com quem', req: 1, dica: `Diga com quem foi a reunião. Ex.: Assessoria da ${PM.orgaos[0]}` },
         { k: 'tema', l: 'Tema', w: 1 },
         { k: 'resumo', l: 'Resumo', t: 'textarea', w: 1 },
         { k: 'responsavel', l: 'Responsável', t: 'member' },
@@ -10766,7 +10767,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       return `<div class="wrap cart-wrap">${head('Carteira de emendas', 'Do recurso indicado à obra entregue.')}
         <section class="panel"><div class="panel-b cart-vazio">
           <h2>A carteira está vazia</h2>
-          <p class="note">Aqui o gabinete acompanha cada emenda: etapa, empenhos, pagamentos, obra e o que cobrar de quem. Cadastre uma emenda nova ou abra uma emenda em <a href="#emendas">Emendas do mandato</a> e use "Acompanhar na carteira".</p>
+          <p class="note">Aqui o gabinete acompanha cada emenda: etapa, empenhos, pagamentos, obra e o que cobrar de quem. Cadastre uma emenda nova${PM.id === 'federal' ? ' ou abra uma emenda em <a href="#emendas">Emendas do mandato</a> e use "Acompanhar na carteira"' : ''}.</p>
           ${ed ? newBtn('cart', 'Nova emenda') : ''}
         </div></section></div>`;
     }
@@ -12156,7 +12157,7 @@ body[data-theme="industrial"] .rd-calc .l,body[data-theme="industrial"] .rd-chec
              ${/senad/i.test(tse.cargo || '') ? '<p class="note">No Senado em 2026 cada eleitor votou em dois nomes; as fatias dos candidatos somam 200%.</p>' : ''}
              ${podeEd() && !votosIguais ? `<button type="button" class="btn sm" data-act="rd-mun-tse" data-id="${m.id}">Usar os votos do TSE</button>` : votosIguais ? '<p class="note">Os votos do cadastro já são os do TSE.</p>' : ''}`
           : '<p class="note">Sem votos embutidos para este município. Votos do TSE embutidos só para Senado 2026 em RS, PR e MA. Para outros casos, informe os votos à mão.</p>'}</div>
-        <div class="sect"><h3>Emendas reais pagas no município</h3>${typeof EMD === 'undefined' || EMD === null
+        <div class="sect"${PM.id !== 'federal' ? ' hidden' : ''}><h3>Emendas reais pagas no município</h3>${typeof EMD === 'undefined' || EMD === null
           ? '<p class="note">Carregando os dados do Portal da Transparência…</p>'
           : EMD.erro ? '<p class="note">Os dados da CGU não puderam ser lidos neste navegador.</p>'
           : reais.length ? `<p class="note">${fN(pg.n)} ${pg.n === 1 ? 'emenda' : 'emendas'} do titular com destino a ${esc(m.nome)}: empenhado ${brl(pg.emp)}, pago ${brl(pg.pago)}.</p>
