@@ -1150,7 +1150,9 @@ function seed() {
     'Meio ambiente': ['Poda de árvore com risco de queda', 'Descarte irregular de entulho', 'Terreno baldio com mato alto'],
     'Mobilidade': ['Ampliação de horário da linha de ônibus', 'Abrigo de ônibus danificado', 'Faixa de pedestre apagada']
   };
-  const demandas = [];
+  // o gerador continua rodando para manter iguais os demais dados de exemplo (mesma sequência aleatória),
+  // mas a lista exibida tem só 7 demandas fixas, uma em cada situação do quadro
+  const _ger = [];
   for (let i = 1; i <= 74; i++) {
     const cat = pick(D_CATS), ab = addDays(TODAY, -Math.floor(Math.pow(R(), 1.3) * 340));
     const idade = diff(T0, iso(ab));
@@ -1159,13 +1161,30 @@ function seed() {
       solicitante: int(1, 176), responsavel: wpick([1, 2, 3, 4, 5], [1, 5, 1, 2, 4]), prioridade: wpick(PRIOR, [2, 5, 3]), status: st,
       abertura: iso(ab), prazo: iso(addDays(ab, int(12, 45))), orgao: ORGAOS[D_CATS.indexOf(cat)], descricao: '', resolvidoEm: null };
     if (st === 'Resolvida') d.resolvidoEm = iso(addDays(ab, Math.min(idade, int(4, 70))));
-    demandas.push(d);
+    _ger.push(d);
   }
+  const dem = (id, cat, titulo, bairro, solicitante, responsavel, prioridade, status, dias, prazo, extra) => {
+    const ab = addDays(TODAY, -dias), ci = D_CATS.indexOf(cat);
+    return Object.assign({ id, protocolo: `DEM-${ab.getFullYear()}-${pad(id).padStart(4, '0')}`, titulo, categoria: cat, bairro: BN.includes(bairro) ? bairro : BN[id % BN.length],
+      solicitante, responsavel, prioridade, status, abertura: iso(ab), prazo: iso(addDays(TODAY, prazo)), orgao: ORGAOS[ci], descricao: '', resolvidoEm: null }, extra || {});
+  };
+  const demandas = [
+    dem(1, 'Iluminação pública', 'Poste com lâmpada queimada', 'Santa Luzia', 12, 2, 'Média', 'Nova', 2, 20),
+    dem(2, 'Educação', 'Vaga em creche municipal', 'Conjunto Esperança', 27, 4, 'Alta', 'Em análise', 9, 12),
+    dem(3, 'Infraestrutura', 'Buraco na via em frente à escola', 'Centro', 41, 2, 'Alta', 'Encaminhada', 21, -2),
+    dem(4, 'Saúde', 'Fila para cirurgia eletiva', 'Alto da Serra', 58, 5, 'Alta', 'Aguardando órgão', 40, 5),
+    dem(5, 'Meio ambiente', 'Poda de árvore com risco de queda', 'Morada do Sol', 73, 3, 'Média', 'Resolvida', 60, -30,
+      { resolvidoEm: iso(addDays(TODAY, -45)), retornoEm: iso(addDays(TODAY, -45)), desfecho: 'Atendida' }),
+    dem(6, 'Segurança', 'Câmera de monitoramento na praça', 'Jardim América', 96, 1, 'Baixa', 'Arquivada', 90, -60,
+      { retornoEm: iso(addDays(TODAY, -70)), desfecho: 'Negada' }),
+    dem(7, 'Mobilidade', 'Abrigo de ônibus danificado', 'Vila Nova', 118, 5, 'Baixa', 'Arquivada', 120, -90,
+      { retornoEm: iso(addDays(TODAY, -100)), desfecho: 'Encerrada' })
+  ];
 
   const TT = ['Enviar ofício à Secretaria de Obras', 'Preparar pauta da reunião com lideranças', 'Retornar ligação sobre vaga em creche', 'Publicar resumo da sessão nas redes', 'Revisar parecer do projeto de lei', 'Atualizar planilha de emendas', 'Confirmar presença na audiência pública', 'Levantar dados de iluminação por bairro', 'Organizar plantão de atendimento', 'Responder pedido de entrevista', 'Conferir cadastro de voluntários', 'Agendar visita técnica à UBS'];
   const tarefas = TT.concat(TT.slice(0, 10).map(t => t + ' (2ª etapa)')).map((t, i) => {
     const st = wpick(T_STATUS, [5, 3, 4]);
-    return { id: i + 1, titulo: t, responsavel: int(1, 5), prazo: iso(addDays(TODAY, int(-6, 18))), prioridade: wpick(PRIOR, [2, 4, 3]), status: st, vinculo: R() < .4 ? demandas[int(0, 73)].protocolo : '', descricao: '' };
+    return { id: i + 1, titulo: t, responsavel: int(1, 5), prazo: iso(addDays(TODAY, int(-6, 18))), prioridade: wpick(PRIOR, [2, 4, 3]), status: st, vinculo: R() < .4 ? demandas[int(0, 73) % demandas.length].protocolo : '', descricao: '' };
   });
 
   const EMT = [
@@ -1234,7 +1253,10 @@ function seed() {
     const nome = `${pick(FN)} ${pick(LN)}`;
     leads.push({ id: i, form: wpick([1, 2, 3, 4], [5, 3, 4, 2]), nome, telefone: phone(), bairro: pick(BN), data: iso(addDays(TODAY, -int(0, 40))), convertido: R() < .3 });
   }
-  return { v: 1, equipe, etiquetas, contatos, eventos, demandas, tarefas, proposicoes, emendas, visitas, ligacoes, curriculos, formularios, leads };
+  const out = { v: 1, equipe, etiquetas, contatos, eventos, demandas, tarefas, proposicoes, emendas, visitas, ligacoes, curriculos, formularios, leads };
+  // as 74 demandas da versão anterior, para reconhecer um navegador com os exemplos antigos intocados (não vai para o D salvo)
+  Object.defineProperty(out, 'demandasAntigas', { value: _ger });
+  return out;
 }
 
 const KEY = 'gestao-mandato-demo-v1' + (AMBIENTE.k === 'producao' ? '' : '-' + AMBIENTE.k);
@@ -9842,7 +9864,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   function refSeed() {
     if (BS_REF_SEED) return BS_REF_SEED;
     // só seed(): é pura (gerador local). seedExtra() não serve aqui, porque a recepção grava demandas no D vivo ao rodar.
-    try { const p = seed(); BS_REF_SEED = { dem: new Map((p.demandas || []).map(x => [x.id, x])), con: new Set((p.contatos || []).map(x => x.id)) }; }
+    try { const p = seed(); BS_REF_SEED = { dem: new Map((p.demandas || []).map(x => [x.id, x])), ant: new Map((p.demandasAntigas || []).map(x => [x.id, x])), novas: p.demandas || [], con: new Set((p.contatos || []).map(x => x.id)) }; }
     catch (e) { BS_REF_SEED = { dem: null, con: null }; }
     return BS_REF_SEED;
   }
@@ -9850,12 +9872,13 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     const r = refSeed(); if (!r.dem) return true;
     const ligadosASeed = new Set([...(D.visitas || []).map(v => v.demanda), ...(D.checkins || []).map(k => k.demanda)].filter(Boolean));
     const contatosSeed = new Set([...(D.visitas || []).map(v => v.contato), ...(D.checkins || []).map(k => k.contato)].filter(Boolean));
-    for (const d of D.demandas || []) {
-      if (d.exemplo) continue;
-      const o = r.dem.get(d.id);
-      if (!o) { if (ligadosASeed.has(d.id)) continue; return false; }
-      for (const k of Object.keys(o)) if (JSON.stringify(o[k]) !== JSON.stringify(d[k])) return false;
-    }
+    const bate = M => (D.demandas || []).every(d => {
+      if (d.exemplo) return true;
+      const o = M && M.get(d.id);
+      if (!o) return ligadosASeed.has(d.id);
+      return Object.keys(o).every(k => JSON.stringify(o[k]) === JSON.stringify(d[k]));
+    });
+    if (!bate(r.dem) && !(r.ant && r.ant.size && bate(r.ant))) return false;
     for (const c of D.contatos || []) if (!c.exemplo && !r.con.has(c.id) && !contatosSeed.has(c.id)) return false;
     return true;
   }
@@ -9936,7 +9959,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     D.ajustes.exemplosV21 = agoraS();
   }
   function bsMigrar() {
-    let mud = false; const novo = [];
+    let mud = false, trocadas = 0; const novo = [];
     for (const c of BS_NOVAS) if (!Array.isArray(D[c])) { D[c] = []; mud = true; novo.push(c); }
     if (!D.ajustes || typeof D.ajustes !== 'object') { D.ajustes = bsAjustesPadrao(); mud = true; }
     else for (const [k, v] of Object.entries(bsAjustesPadrao())) if (D.ajustes[k] === undefined) { D.ajustes[k] = v; mud = true; }
@@ -9953,12 +9976,26 @@ td.bs-acoes{white-space:nowrap;text-align:right}
         x.situacao = e; mud = true;
       }
     }
+    if (!D.ajustes.demandasV2) {
+      // exemplos antigos intocados (74 demandas geradas): troca pelas demandas de exemplo atuais, uma por situação.
+      // Só quando ninguém usou o sistema; as demandas ligadas a visitas da recepção ficam.
+      const r = refSeed(), ligadas = new Set([...(D.visitas || []).map(v => v.demanda), ...(D.checkins || []).map(k => k.demanda)].filter(Boolean));
+      const antigas = (D.demandas || []).filter(d => !d.exemplo && !ligadas.has(d.id));
+      if (r.ant && r.ant.size && antigas.length > (r.novas || []).length && bsEstadoDeExemplo() && antigas.every(d => r.ant.has(d.id))) {
+        const fora = new Set(antigas.map(d => d.id)), usados = new Set((D.demandas || []).filter(d => !fora.has(d.id)).map(d => d.id));
+        const novas = r.novas.filter(d => !usados.has(d.id)).map(d => Object.assign(JSON.parse(JSON.stringify(d)), { uid: bsUid(), upd: '' }));
+        D.demandas = [...novas, ...D.demandas.filter(d => !fora.has(d.id))];
+        trocadas = fora.size;
+        tirarFoto();   // exemplos intocados substituídos de propósito: a rede de proteção não deve repô-los
+      }
+      D.ajustes.demandasV2 = true; mud = true;
+    }
     if (!D.ajustes.exemplosV21) {
       if (bsEstadoDeExemplo()) bsSemearExemplos(novo.length ? novo : BS_NOVAS.filter(c => !(D[c] || []).length));
       else D.ajustes.exemplosV21 = 'não semeado';
       mud = true;
     }
-    if (mud) { registrar('trilha', 'Migração de dados', { nome: 'Bloco v21' }, { colecoesCriadas: novo, versao: 1 }); save(); }
+    if (mud) { registrar('trilha', 'Migração de dados', { nome: 'Bloco v21' }, Object.assign({ colecoesCriadas: novo, versao: 1 }, trocadas ? { demandasDeExemploSubstituidas: trocadas } : {})); save(); }
     return mud;
   }
 
