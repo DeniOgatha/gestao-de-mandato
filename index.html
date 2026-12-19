@@ -841,7 +841,7 @@ body[data-theme="industrial"] :focus-visible{outline-color:var(--accent)}
     </div>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot">
-      <div><strong>Ver. Marta Lacerda</strong><br>Câmara Municipal de Campo Sereno · Legislatura 2025–2028</div>
+      <div id="perfil-ident"><strong>Ver. Marta Lacerda</strong><br>Câmara Municipal de Campo Sereno · Legislatura 2025–2028</div>
       <div>Dados fictícios de demonstração. Suas alterações ficam salvas só neste navegador.</div>
       <span id="reset-slot"><button type="button" class="linkbtn" data-act="reset">Restaurar dados de exemplo</button></span>
     </div>
@@ -1026,6 +1026,89 @@ const first = n => String(n).split(' ')[0];
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
+/* ============ perfil do mandato ============
+   Um só lugar para o que muda conforme o cargo do titular: identidade, base geográfica, órgãos, temas,
+   proposições, eleições e exemplos. Competências: município, art. 30 da Constituição (interesse local);
+   estado, art. 25, § 1º (competências não vedadas), com segurança pública (art. 144) e ensino médio (art. 211, § 3º);
+   União, arts. 21 a 24. A escolha fica neste navegador, por ambiente, e a troca vai para a trilha. */
+const MUN_BASE = ['Campo Sereno', 'Vale Serena', 'Serra Clara', 'Porto Aurora', 'Lagoa Mansa', 'Pedra Alta', 'Rio Sereno', 'Bom Retiro do Vale', 'Monte Claro', 'Várzea Nova', 'Colina Verde', 'Águas Mansas'];
+const PERFIS_MANDATO = {
+  vereador: { id: 'vereador', rotulo: 'Vereador(a)', curto: 'Vereador', cargo: 'Vereadora', trat: 'vereadora', titulo: 'Ver.', casa: 'Câmara Municipal de Campo Sereno', legislatura: '2025–2028',
+    pares: 'vereadores', base: 'bairro', ocultas: ['federal', 'orcamento-federal', 'emendas'], legD: 'Proposições na Câmara Municipal e parlamentares do partido',
+    cat3: 'Iluminação pública', feeds: ['Campo Sereno', 'Marta Lacerda', 'transporte coletivo'],
+    orgaos: ['Secretaria de Saúde', 'Secretaria de Obras', 'Secretaria de Serviços Urbanos', 'Secretaria de Educação', 'Secretaria de Assistência Social', 'Secretaria de Segurança', 'Secretaria de Meio Ambiente', 'Secretaria de Mobilidade',
+      'Guarda Municipal', 'Serviço municipal de água e esgoto', 'Procon municipal', 'Defesa Civil municipal', 'Secretaria de Fazenda', 'Secretaria de Habitação', 'Secretaria de Cultura'],
+    ptipos: ['PL', 'PLC', 'REQ', 'IND', 'MOC'], ptipoNome: { PL: 'Projeto de lei', PLC: 'Projeto de lei complementar', REQ: 'Requerimento', IND: 'Indicação', MOC: 'Moção' },
+    comissoes: ['Justiça e Redação', 'Finanças e Orçamento', 'Saúde e Assistência', 'Educação e Cultura', 'Obras e Urbanismo', '—'],
+    elei: { anos: ['2024', '2020'], prop: 'Vereador', maj: 'Prefeito' } },
+  estadual: { id: 'estadual', rotulo: 'Deputado(a) estadual', curto: 'Deputado estadual', cargo: 'Deputada estadual', trat: 'deputada', titulo: 'Dep.', casa: 'Assembleia Legislativa', legislatura: '2023–2027',
+    pares: 'deputados estaduais', base: 'municipio', ocultas: ['federal', 'orcamento-federal', 'emendas'], legD: 'Proposições na Assembleia e parlamentares do partido',
+    cat3: 'Saneamento e energia', feeds: ['Assembleia Legislativa', 'Marta Lacerda', 'saúde regional'],
+    orgaos: ['Secretaria Estadual de Saúde', 'Departamento de Estradas de Rodagem (DER)', 'Agência reguladora estadual', 'Secretaria Estadual de Educação', 'Secretaria Estadual de Assistência Social', 'Secretaria de Segurança Pública', 'Secretaria Estadual de Meio Ambiente', 'Secretaria Estadual de Infraestrutura e Mobilidade',
+      'Detran', 'Polícia Militar', 'Polícia Civil', 'Defensoria Pública', 'Secretaria da Fazenda (Sefaz)', 'Companhia estadual de saneamento', 'Defesa Civil estadual'],
+    ptipos: ['PL', 'PLC', 'PEC', 'REQ', 'IND', 'MOC'], ptipoNome: { PL: 'Projeto de lei', PLC: 'Projeto de lei complementar', PEC: 'Proposta de emenda à Constituição Estadual', REQ: 'Requerimento', IND: 'Indicação', MOC: 'Moção' },
+    comissoes: ['Constituição e Justiça', 'Finanças e Orçamento', 'Saúde e Assistência Social', 'Educação e Cultura', 'Segurança Pública', '—'],
+    elei: { anos: ['2022', '2018'], prop: 'Deputado estadual', maj: 'Governador' } },
+  federal: { id: 'federal', rotulo: 'Deputado(a) federal', curto: 'Deputado federal', cargo: 'Deputada federal', trat: 'deputada', titulo: 'Dep.', casa: 'Câmara dos Deputados', legislatura: '2023–2027',
+    pares: 'deputados', base: 'municipio', ocultas: [], legD: 'Meu parlamentar, proposições e Congresso',
+    cat3: 'Energia e telecomunicações', feeds: ['Câmara dos Deputados', 'Marta Lacerda', 'emendas parlamentares'],
+    orgaos: ['Ministério da Saúde', 'DNIT', 'Aneel', 'Ministério da Educação (FNDE)', 'Ministério do Desenvolvimento e Assistência Social', 'Ministério da Justiça e Segurança Pública', 'Ibama', 'Ministério das Cidades',
+      'INSS', 'Caixa Econômica Federal', 'Anatel', 'Defesa Civil Nacional', 'Polícia Federal', 'Receita Federal', 'Ministério da Agricultura e Pecuária'],
+    ptipos: ['PL', 'PLP', 'PEC', 'PDL', 'REQ', 'INC'], ptipoNome: { PL: 'Projeto de lei', PLP: 'Projeto de lei complementar', PEC: 'Proposta de emenda à Constituição', PDL: 'Projeto de decreto legislativo', REQ: 'Requerimento', INC: 'Indicação' },
+    comissoes: ['Constituição e Justiça e de Cidadania', 'Finanças e Tributação', 'Saúde', 'Educação', 'Viação e Transportes', '—'],
+    elei: { anos: ['2022', '2018'], prop: 'Deputado federal', maj: 'Senador' } }
+};
+const PERFIL_KEY = 'gm-perfil' + (typeof AMBIENTE !== 'undefined' && AMBIENTE.k !== 'producao' ? '-' + AMBIENTE.k : '');
+const PERFIL_ID = (() => {
+  try {
+    const v = localStorage.getItem(PERFIL_KEY); if (PERFIS_MANDATO[v]) return v;
+    // navegador já em uso real (eventos que não são de partida nem de exemplo) e sem perfil escolhido: os dados nasceram
+    // no modelo municipal, então começa como vereador e grava a escolha; sem dados ou só com exemplos, deputado federal
+    const amb = typeof AMBIENTE !== 'undefined' ? AMBIENTE.k : 'producao';
+    const o = JSON.parse(localStorage.getItem('gestao-mandato-demo-v1' + (amb === 'producao' ? '' : '-' + amb)) || 'null');
+    const P = ['Carga inicial', 'Trilha iniciada', 'Migração de dados', 'Aviso de uso lido', 'Entrada com senha', 'Saída', 'Bloqueio por inatividade',
+      'Sessão iniciada', 'Aviso de fila enviado', 'Aviso exibido ao atendente', 'Perfil do mandato alterado'];
+    const uso = e => e && !P.includes(e.tipo) && !(e.dados && e.dados.exemplo === true);
+    const cofre = localStorage.getItem('gestao-mandato-demo-v1' + (amb === 'producao' ? '' : '-' + amb) + '-cofre');
+    if (cofre || (o && ((o.registro || []).some(uso) || (o.trilha || []).some(uso)))) { localStorage.setItem(PERFIL_KEY, 'vereador'); return 'vereador'; }
+  } catch (e) {}
+  return 'federal';
+})();
+const PM = PERFIS_MANDATO[PERFIL_ID];
+PM.gabinete = `Gabinete da ${PM.cargo.split(' ')[0]} Marta Lacerda`;
+PM.ident = `${PM.titulo} Marta Lacerda`;
+// cargo do titular (dados reais) → perfil sugerido
+const perfilDoCargo = c => /vereador/i.test(c || '') ? 'vereador' : /estadual|distrital/i.test(c || '') ? 'estadual' : /federal|senador/i.test(c || '') ? 'federal' : '';
+// vocabulário de tela para quem tem municípios como base (deputados): troca bairro por município e os nomes de bairro
+// dos exemplos pelos municípios na mesma posição do mapa
+PM.vocab = PM.base === 'municipio' ? [
+  ['bairros de Campo Sereno', 'municípios da base'], ['bairro de Campo Sereno', 'município da base'], ['Câmara Municipal de Campo Sereno', PM.casa], ['Câmara de Campo Sereno', PM.casa],
+  ['Secretaria de Obras', PERFIL_ID === 'federal' ? 'Ministério das Cidades' : 'Secretaria Estadual de Infraestrutura e Mobilidade'], ['escritório de bairro', 'escritório regional'], ['Visita de bairro', 'Visita a município'], ['Articulação de bairros', 'Articulação regional'],
+  ['Vereadora', PM.cargo.split(' ')[0]], ['vereadora', PM.trat], ['Ver. Marta', 'Dep. Marta'],
+  ['Bairros', 'Municípios'], ['bairros', 'municípios'], ['Bairro', 'Município'], ['bairro', 'município'],
+  ['Vila Nova', MUN_BASE[1]], ['Jardim América', MUN_BASE[2]], ['Santa Luzia', MUN_BASE[5]], ['Parque das Águas', MUN_BASE[6]], ['Morada do Sol', MUN_BASE[7]],
+  ['Alto da Serra', MUN_BASE[8]], ['Distrito Industrial', MUN_BASE[9]], ['Recanto Verde', MUN_BASE[10]], ['Conjunto Esperança', MUN_BASE[11]]
+] : [];
+PM.vocabExato = PM.base === 'municipio' ? { 'Centro': MUN_BASE[0], 'Boa Vista': MUN_BASE[3], 'São José': MUN_BASE[4] } : {};
+const vocabRe = L => L.length ? new RegExp(L.map(([a]) => a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
+const VOCAB_ROTULOS = new Set(['bairros de Campo Sereno', 'bairro de Campo Sereno', 'Câmara Municipal de Campo Sereno', 'Câmara de Campo Sereno',
+  'Vereadora', 'vereadora', 'Ver. Marta', 'Bairros', 'bairros', 'Bairro', 'bairro']);
+PM.vocabRot = PM.vocab.filter(([a]) => VOCAB_ROTULOS.has(a));
+const VOCAB_RE = vocabRe(PM.vocab), VOCAB_RE_ROT = vocabRe(PM.vocabRot);
+const VOCAB_MAP = new Map(PM.vocab);
+// dados ainda de exemplo? (calculado pelo bloco de auditoria; guardado por 1 s para não varrer tudo a cada nó da tela)
+let vocabCache = { t: 0, v: true };
+function vocabTudo() {
+  const n = Date.now();
+  if (n - vocabCache.t > 1000) { let v = true; try { if (typeof window.bsEstadoDeExemplo === 'function') v = !!window.bsEstadoDeExemplo(); } catch (e) {} vocabCache = { t: n, v }; }
+  return vocabCache.v;
+}
+function vocabTxt(s, soRotulo) {
+  s = String(s ?? ''); if (!VOCAB_RE) return s;
+  if (soRotulo || !vocabTudo()) return VOCAB_RE_ROT ? s.replace(VOCAB_RE_ROT, m => VOCAB_MAP.get(m)) : s;
+  const t = s.trim(); if (PM.vocabExato[t]) return s.replace(t, PM.vocabExato[t]); return s.replace(VOCAB_RE, m => VOCAB_MAP.get(m));
+}
+
 /* ============ vocabulário do domínio ============ */
 const BAIRROS = [
   { n: 'Centro', x: 300, y: 205 }, { n: 'Vila Nova', x: 205, y: 160 }, { n: 'Jardim América', x: 395, y: 135 },
@@ -1033,6 +1116,8 @@ const BAIRROS = [
   { n: 'Parque das Águas', x: 500, y: 95 }, { n: 'Morada do Sol', x: 100, y: 120 }, { n: 'Alto da Serra', x: 320, y: 62 },
   { n: 'Distrito Industrial', x: 530, y: 320 }, { n: 'Recanto Verde', x: 85, y: 330 }, { n: 'Conjunto Esperança', x: 400, y: 355 }
 ];
+const BN_MUN = BAIRROS.map(b => b.n);   // bairros de Campo Sereno (exemplos antigos)
+if (PM.base === 'municipio') BAIRROS.forEach((b, i) => { b.n = MUN_BASE[i]; });
 const BN = BAIRROS.map(b => b.n);
 const CATEGORIAS = ['Eleitor', 'Liderança comunitária', 'Apoiador', 'Empresário', 'Servidor público', 'Imprensa', 'Religioso'];
 const ORIGENS = ['Visita ao gabinete', 'Evento', 'Formulário on-line', 'Indicação', 'Redes sociais', 'Plantão no bairro'];
@@ -1040,16 +1125,17 @@ const TAGCORES = ['#16573F', '#2A5884', '#8F5A0C', '#7A2E4A', '#55632A', '#5B4B8
 const TAGNOMES = ['Verde', 'Azul', 'Âmbar', 'Vinho', 'Oliva', 'Violeta', 'Telha', 'Petróleo'];
 const EV_TIPOS = ['Reunião', 'Visita de bairro', 'Sessão plenária', 'Audiência pública', 'Imprensa', 'Evento comunitário'];
 const AGENDAS = ['Mandato', 'Equipe', 'Pessoal'];
-const D_CATS = ['Saúde', 'Infraestrutura', 'Iluminação pública', 'Educação', 'Assistência social', 'Segurança', 'Meio ambiente', 'Mobilidade'];
-const ORGAOS = ['Ministério da Saúde', 'DNIT', 'Aneel', 'Ministério da Educação (FNDE)', 'Ministério do Desenvolvimento e Assistência Social', 'Ministério da Justiça e Segurança Pública', 'Ibama', 'Ministério das Cidades',
-  'INSS', 'Caixa Econômica Federal', 'Anatel', 'Defesa Civil Nacional', 'Polícia Federal', 'Receita Federal', 'Ministério da Agricultura e Pecuária'];   // demandas de gabinete de senador: órgãos federais
+const D_CATS_MUN = ['Saúde', 'Infraestrutura', 'Iluminação pública', 'Educação', 'Assistência social', 'Segurança', 'Meio ambiente', 'Mobilidade'];
+const D_CATS = D_CATS_MUN.map((c, i) => i === 2 ? PM.cat3 : c);
+const ORGAOS_MUN = ['Secretaria de Saúde', 'Secretaria de Obras', 'Secretaria de Serviços Urbanos', 'Secretaria de Educação', 'Secretaria de Assistência Social', 'Secretaria de Segurança', 'Secretaria de Meio Ambiente', 'Secretaria de Mobilidade'];
+const ORGAOS = PM.orgaos;   // órgãos do perfil: os 8 primeiros na ordem de D_CATS
 const D_STATUS = ['Nova', 'Em análise', 'Encaminhada', 'Aguardando órgão', 'Resolvida', 'Arquivada'];
 const PRIOR = ['Alta', 'Média', 'Baixa'];
 const T_STATUS = ['A fazer', 'Em andamento', 'Concluída'];
-const P_TIPOS = ['PL', 'PLC', 'REQ', 'IND', 'MOC'];
-const P_TIPO_NOME = { PL: 'Projeto de lei', PLC: 'Projeto de lei complementar', REQ: 'Requerimento', IND: 'Indicação', MOC: 'Moção' };
+const P_TIPOS = PM.ptipos;
+const P_TIPO_NOME = PM.ptipoNome;
 const P_STATUS = ['Protocolada', 'Em comissão', 'Pronta para pauta', 'Aprovada', 'Rejeitada', 'Arquivada'];
-const COMISSOES = ['Justiça e Redação', 'Finanças e Orçamento', 'Saúde e Assistência', 'Educação e Cultura', 'Obras e Urbanismo', '—'];
+const COMISSOES = PM.comissoes;
 const E_STATUS = ['Indicada', 'Aprovada', 'Empenhada', 'Paga'];
 const E_AREAS = ['Saúde', 'Educação', 'Esporte', 'Assistência social', 'Infraestrutura', 'Cultura'];
 const V_MOTIVOS = ['Pedido de providência', 'Agradecimento', 'Convite para evento', 'Reunião política', 'Busca por emprego', 'Orientação jurídica'];
@@ -1155,53 +1241,118 @@ function seed() {
   // mas a lista exibida tem só 7 demandas fixas, uma em cada situação do quadro
   const _ger = [];
   for (let i = 1; i <= 74; i++) {
-    const cat = pick(D_CATS), ab = addDays(TODAY, -Math.floor(Math.pow(R(), 1.3) * 340));
+    const cat = pick(D_CATS_MUN), ab = addDays(TODAY, -Math.floor(Math.pow(R(), 1.3) * 340));
     const idade = diff(T0, iso(ab));
     const st = idade > 120 ? wpick(D_STATUS, [0, 1, 2, 2, 12, 3]) : idade > 30 ? wpick(D_STATUS, [1, 3, 4, 4, 6, 1]) : wpick(D_STATUS, [6, 5, 3, 2, 2, 0]);
-    const d = { id: i, protocolo: `DEM-${ab.getFullYear()}-${pad(i).padStart(4, '0')}`, titulo: pick(DT[cat]), categoria: cat, bairro: pick(BN),
+    const d = { id: i, protocolo: `DEM-${ab.getFullYear()}-${pad(i).padStart(4, '0')}`, titulo: pick(DT[cat]), categoria: cat, bairro: pick(BN_MUN),
       solicitante: int(1, 176), responsavel: wpick([1, 2, 3, 4, 5], [1, 5, 1, 2, 4]), prioridade: wpick(PRIOR, [2, 5, 3]), status: st,
-      abertura: iso(ab), prazo: iso(addDays(ab, int(12, 45))), orgao: ORGAOS[D_CATS.indexOf(cat)], descricao: '', resolvidoEm: null };
+      abertura: iso(ab), prazo: iso(addDays(ab, int(12, 45))), orgao: ORGAOS_MUN[D_CATS_MUN.indexOf(cat)], descricao: '', resolvidoEm: null };
     if (st === 'Resolvida') d.resolvidoEm = iso(addDays(ab, Math.min(idade, int(4, 70))));
     _ger.push(d);
   }
-  const dem = (id, cat, titulo, bairro, solicitante, responsavel, prioridade, status, dias, prazo, extra) => {
-    const ab = addDays(TODAY, -dias), ci = D_CATS.indexOf(cat);
-    return Object.assign({ id, protocolo: `DEM-${ab.getFullYear()}-${pad(id).padStart(4, '0')}`, titulo, categoria: cat, bairro: BN.includes(bairro) ? bairro : BN[id % BN.length],
-      solicitante, responsavel, prioridade, status, abertura: iso(ab), prazo: iso(addDays(TODAY, prazo)), orgao: ORGAOS[ci], descricao: '', resolvidoEm: null }, extra || {});
+  const demCom = (BNx, ORGx, CATx) => (id, cat, titulo, bairro, solicitante, responsavel, prioridade, status, dias, prazo, extra) => {
+    const ab = addDays(TODAY, -dias), ci = CATx.indexOf(cat);
+    return Object.assign({ id, protocolo: `DEM-${ab.getFullYear()}-${pad(id).padStart(4, '0')}`, titulo, categoria: cat, bairro: BNx.includes(bairro) ? bairro : BNx[id % BNx.length],
+      solicitante, responsavel, prioridade, status, abertura: iso(ab), prazo: iso(addDays(TODAY, prazo)), orgao: ORGx[ci], descricao: '', resolvidoEm: null }, extra || {});
   };
+  const dem = demCom(BN, ORGAOS, D_CATS), demAnt = demCom(BN_MUN, ORGAOS_MUN, D_CATS_MUN), demV3 = demCom(BN_MUN, PERFIS_MANDATO.federal.orgaos, D_CATS_MUN);
   const _v2 = [
-    dem(1, 'Iluminação pública', 'Poste com lâmpada queimada', 'Santa Luzia', 12, 2, 'Média', 'Nova', 2, 20),
-    dem(2, 'Educação', 'Vaga em creche municipal', 'Conjunto Esperança', 27, 4, 'Alta', 'Em análise', 9, 12),
-    dem(3, 'Infraestrutura', 'Buraco na via em frente à escola', 'Centro', 41, 2, 'Alta', 'Encaminhada', 21, -2),
-    dem(4, 'Saúde', 'Fila para cirurgia eletiva', 'Alto da Serra', 58, 5, 'Alta', 'Aguardando órgão', 40, 5),
-    dem(5, 'Meio ambiente', 'Poda de árvore com risco de queda', 'Morada do Sol', 73, 3, 'Média', 'Resolvida', 60, -30,
+    demAnt(1, 'Iluminação pública', 'Poste com lâmpada queimada', 'Santa Luzia', 12, 2, 'Média', 'Nova', 2, 20),
+    demAnt(2, 'Educação', 'Vaga em creche municipal', 'Conjunto Esperança', 27, 4, 'Alta', 'Em análise', 9, 12),
+    demAnt(3, 'Infraestrutura', 'Buraco na via em frente à escola', 'Centro', 41, 2, 'Alta', 'Encaminhada', 21, -2),
+    demAnt(4, 'Saúde', 'Fila para cirurgia eletiva', 'Alto da Serra', 58, 5, 'Alta', 'Aguardando órgão', 40, 5),
+    demAnt(5, 'Meio ambiente', 'Poda de árvore com risco de queda', 'Morada do Sol', 73, 3, 'Média', 'Resolvida', 60, -30,
       { resolvidoEm: iso(addDays(TODAY, -45)), retornoEm: iso(addDays(TODAY, -45)), desfecho: 'Atendida' }),
-    dem(6, 'Segurança', 'Câmera de monitoramento na praça', 'Jardim América', 96, 1, 'Baixa', 'Arquivada', 90, -60,
+    demAnt(6, 'Segurança', 'Câmera de monitoramento na praça', 'Jardim América', 96, 1, 'Baixa', 'Arquivada', 90, -60,
       { retornoEm: iso(addDays(TODAY, -70)), desfecho: 'Negada' }),
-    dem(7, 'Mobilidade', 'Abrigo de ônibus danificado', 'Vila Nova', 118, 5, 'Baixa', 'Arquivada', 120, -90,
+    demAnt(7, 'Mobilidade', 'Abrigo de ônibus danificado', 'Vila Nova', 118, 5, 'Baixa', 'Arquivada', 120, -90,
       { retornoEm: iso(addDays(TODAY, -100)), desfecho: 'Encerrada' })
   ];
-  // demandas de um gabinete de senador: pleitos junto a órgãos federais, emendas, fiscalização e apoio a municípios.
+  // demandas de exemplo conforme o cargo: o que cabe a cada esfera (Constituição, arts. 30, 25 e 21 a 24).
   // 15 em aberto contando a da recepção e a de exemplo do bloco v21; prazos em dia, vencendo e vencidos.
-  const demandas = [
-    dem(1, 'Saúde', 'Recurso federal para ambulância do Samu regional', 'Centro', 12, 2, 'Alta', 'Em análise', 9, 3, { orgao: 'Ministério da Saúde' }),
-    dem(2, 'Saúde', 'Habilitação de leitos de UTI no hospital regional', 'Alto da Serra', 58, 5, 'Alta', 'Aguardando órgão', 75, -12, { orgao: 'Ministério da Saúde' }),
-    dem(3, 'Assistência social', 'BPC negado a pessoa com deficiência: pedido de revisão', 'Vila Nova', 27, 4, 'Alta', 'Encaminhada', 33, -3, { orgao: 'INSS' }),
-    dem(4, 'Mobilidade', 'Duplicação do trecho urbano da rodovia federal', 'Jardim América', 41, 1, 'Alta', 'Em análise', 50, -6, { orgao: 'DNIT' }),
-    dem(5, 'Infraestrutura', 'Obra do Minha Casa, Minha Vida paralisada', 'Conjunto Esperança', 73, 3, 'Alta', 'Aguardando órgão', 64, 0, { orgao: 'Caixa Econômica Federal' }),
-    dem(6, 'Meio ambiente', 'Reconhecimento de situação de emergência pela estiagem', 'Morada do Sol', 96, 2, 'Alta', 'Aguardando órgão', 20, 5, { orgao: 'Defesa Civil Nacional' }),
-    dem(7, 'Educação', 'Atraso no repasse do FNDE para o transporte escolar', 'Santa Luzia', 118, 4, 'Média', 'Em análise', 14, 2, { orgao: 'Ministério da Educação (FNDE)' }),
-    dem(8, 'Segurança', 'Reforço do efetivo da Polícia Federal no aeroporto regional', 'Centro', 140, 1, 'Média', 'Encaminhada', 70, -20, { orgao: 'Ministério da Justiça e Segurança Pública' }),
-    dem(9, 'Infraestrutura', 'Sinal de celular e internet na zona rural', 'Alto da Serra', 33, 5, 'Média', 'Nova', 4, 18, { orgao: 'Anatel' }),
-    dem(10, 'Educação', 'Campus do instituto federal no município', 'Jardim América', 150, 1, 'Média', 'Encaminhada', 45, 40, { orgao: 'Ministério da Educação (FNDE)' }),
-    dem(11, 'Iluminação pública', 'Audiência pública sobre o reajuste da tarifa de energia', 'Centro', 64, 3, 'Média', 'Nova', 3, 14, { orgao: 'Aneel' }),
-    dem(12, 'Meio ambiente', 'Licença do Ibama para dragagem do rio', 'Vila Nova', 88, 2, 'Baixa', 'Nova', 6, 30, { orgao: 'Ibama' }),
-    dem(13, 'Assistência social', 'Crédito rural para pequenos produtores atingidos pela seca', 'Morada do Sol', 105, 4, 'Média', 'Em análise', 11, 25, { orgao: 'Ministério da Agricultura e Pecuária' }),
-    dem(14, 'Segurança', 'Passaporte de urgência para tratamento médico no exterior', 'Santa Luzia', 49, 3, 'Alta', 'Resolvida', 40, -32,
+  const DEM_POR_PERFIL = {
+    vereador: () => [
+      dem(1, 'Saúde', 'Fila para consulta com especialista na UBS', 'Centro', 12, 2, 'Alta', 'Em análise', 9, 3),
+      dem(2, 'Saúde', 'Falta de remédio na farmácia da unidade de saúde', 'Alto da Serra', 58, 5, 'Alta', 'Aguardando órgão', 75, -12),
+      dem(3, 'Assistência social', 'Inclusão no CadÚnico e atendimento no CRAS', 'Vila Nova', 27, 4, 'Alta', 'Encaminhada', 33, -3),
+      dem(4, 'Mobilidade', 'Linha de ônibus que deixou de atender o bairro', 'Jardim América', 41, 1, 'Alta', 'Em análise', 50, -6),
+      dem(5, 'Infraestrutura', 'Buraco na via em frente à escola', 'Conjunto Esperança', 73, 3, 'Alta', 'Aguardando órgão', 64, 0),
+      dem(6, 'Meio ambiente', 'Poda de árvore com risco de queda', 'Morada do Sol', 96, 2, 'Média', 'Aguardando órgão', 20, 5),
+      dem(7, 'Educação', 'Vaga em creche municipal', 'Santa Luzia', 118, 4, 'Alta', 'Em análise', 14, 2),
+      dem(8, 'Segurança', 'Ronda da Guarda Municipal na praça à noite', 'Centro', 140, 1, 'Média', 'Encaminhada', 70, -20, { orgao: 'Guarda Municipal' }),
+      dem(9, 'Iluminação pública', 'Poste com lâmpada queimada', 'Alto da Serra', 33, 5, 'Média', 'Nova', 4, 18),
+      dem(10, 'Educação', 'Reforma do telhado da escola municipal', 'Jardim América', 150, 1, 'Média', 'Encaminhada', 45, 40),
+      dem(11, 'Infraestrutura', 'Audiência pública sobre a revisão do plano diretor', 'Centro', 64, 3, 'Média', 'Nova', 3, 14),
+      dem(12, 'Meio ambiente', 'Terreno baldio com mato alto e lixo', 'Vila Nova', 88, 2, 'Baixa', 'Nova', 6, 30),
+      dem(13, 'Assistência social', 'Abrigo para pessoas em situação de rua no inverno', 'Morada do Sol', 105, 4, 'Média', 'Em análise', 11, 25),
+      dem(14, 'Mobilidade', 'Faixa de pedestres apagada em frente à escola', 'Santa Luzia', 49, 3, 'Alta', 'Resolvida', 40, -32,
+        { resolvidoEm: iso(addDays(TODAY, -34)), retornoEm: iso(addDays(TODAY, -34)), desfecho: 'Atendida' }),
+      dem(15, 'Infraestrutura', 'Duplicação da rodovia estadual que corta a cidade', 'Conjunto Esperança', 96, 5, 'Baixa', 'Arquivada', 90, -60,
+        { retornoEm: iso(addDays(TODAY, -75)), desfecho: 'Negada', retorno: 'Rodovia estadual é responsabilidade do governo do estado: passamos o contato do órgão estadual de estradas e da Assembleia Legislativa.' }),
+      dem(16, 'Mobilidade', 'Abrigo de ônibus danificado', 'Vila Nova', 118, 4, 'Baixa', 'Arquivada', 120, -95, { retornoEm: iso(addDays(TODAY, -100)), desfecho: 'Encerrada' })
+    ],
+    estadual: () => [
+      dem(1, 'Saúde', 'Leitos de UTI no hospital regional estadual', MUN_BASE[2], 12, 2, 'Alta', 'Em análise', 9, 3),
+      dem(2, 'Saúde', 'Fila para cirurgia eletiva na regulação estadual', MUN_BASE[8], 58, 5, 'Alta', 'Aguardando órgão', 75, -12),
+      dem(3, 'Segurança', 'Delegacia da mulher aberta 24 horas', MUN_BASE[1], 27, 4, 'Alta', 'Encaminhada', 33, -3, { orgao: 'Polícia Civil' }),
+      dem(4, 'Mobilidade', 'Recuperação da rodovia estadual entre dois municípios', MUN_BASE[3], 41, 1, 'Alta', 'Em análise', 50, -6, { orgao: 'Departamento de Estradas de Rodagem (DER)' }),
+      dem(5, 'Infraestrutura', 'Obra de adutora parada da companhia de saneamento', MUN_BASE[11], 73, 3, 'Alta', 'Aguardando órgão', 64, 0, { orgao: 'Companhia estadual de saneamento' }),
+      dem(6, 'Meio ambiente', 'Licença ambiental estadual para o aterro regional', MUN_BASE[7], 96, 2, 'Média', 'Aguardando órgão', 20, 5),
+      dem(7, 'Educação', 'Reforma de escola estadual de ensino médio', MUN_BASE[5], 118, 4, 'Alta', 'Em análise', 14, 2),
+      dem(8, 'Segurança', 'Reforço do efetivo da Polícia Militar no interior', MUN_BASE[0], 140, 1, 'Média', 'Encaminhada', 70, -20, { orgao: 'Polícia Militar' }),
+      dem(9, 'Mobilidade', 'Vagas de agendamento no Detran para a primeira habilitação', MUN_BASE[8], 33, 5, 'Média', 'Nova', 4, 18, { orgao: 'Detran' }),
+      dem(10, 'Educação', 'Escola técnica estadual no município', MUN_BASE[2], 150, 1, 'Média', 'Encaminhada', 45, 40),
+      dem(11, 'Saneamento e energia', 'Audiência pública sobre o reajuste da tarifa de água', MUN_BASE[0], 64, 3, 'Média', 'Nova', 3, 14),
+      dem(12, 'Assistência social', 'Isenção de IPVA para veículo adaptado', MUN_BASE[1], 88, 2, 'Baixa', 'Nova', 6, 30, { orgao: 'Secretaria da Fazenda (Sefaz)' }),
+      dem(13, 'Assistência social', 'Atendimento da Defensoria Pública no interior', MUN_BASE[7], 105, 4, 'Média', 'Em análise', 11, 25, { orgao: 'Defensoria Pública' }),
+      dem(14, 'Saúde', 'Transferência de paciente para hospital estadual', MUN_BASE[5], 49, 3, 'Alta', 'Resolvida', 40, -32,
+        { resolvidoEm: iso(addDays(TODAY, -34)), retornoEm: iso(addDays(TODAY, -34)), desfecho: 'Atendida' }),
+      dem(15, 'Assistência social', 'Aposentadoria parada no INSS', MUN_BASE[11], 96, 5, 'Baixa', 'Arquivada', 90, -60,
+        { retornoEm: iso(addDays(TODAY, -75)), desfecho: 'Negada', retorno: 'Benefício do INSS é federal: orientamos a procurar o INSS e o gabinete de um deputado federal ou senador do estado.' }),
+      dem(16, 'Segurança', 'Segunda via da carteira de identidade', MUN_BASE[1], 118, 4, 'Baixa', 'Arquivada', 120, -95, { orgao: 'Polícia Civil', retornoEm: iso(addDays(TODAY, -100)), desfecho: 'Encerrada' })
+    ],
+    federal: () => [
+      dem(1, 'Saúde', 'Recurso federal para ambulância do Samu regional', MUN_BASE[0], 12, 2, 'Alta', 'Em análise', 9, 3, { orgao: 'Ministério da Saúde' }),
+      dem(2, 'Saúde', 'Habilitação de leitos de UTI no hospital regional', MUN_BASE[8], 58, 5, 'Alta', 'Aguardando órgão', 75, -12, { orgao: 'Ministério da Saúde' }),
+      dem(3, 'Assistência social', 'BPC negado a pessoa com deficiência: pedido de revisão', MUN_BASE[1], 27, 4, 'Alta', 'Encaminhada', 33, -3, { orgao: 'INSS' }),
+      dem(4, 'Mobilidade', 'Duplicação do trecho urbano da rodovia federal', MUN_BASE[2], 41, 1, 'Alta', 'Em análise', 50, -6, { orgao: 'DNIT' }),
+      dem(5, 'Infraestrutura', 'Obra do Minha Casa, Minha Vida paralisada', MUN_BASE[11], 73, 3, 'Alta', 'Aguardando órgão', 64, 0, { orgao: 'Caixa Econômica Federal' }),
+      dem(6, 'Meio ambiente', 'Reconhecimento de situação de emergência pela estiagem', MUN_BASE[7], 96, 2, 'Alta', 'Aguardando órgão', 20, 5, { orgao: 'Defesa Civil Nacional' }),
+      dem(7, 'Educação', 'Atraso no repasse do FNDE para o transporte escolar', MUN_BASE[5], 118, 4, 'Média', 'Em análise', 14, 2, { orgao: 'Ministério da Educação (FNDE)' }),
+      dem(8, 'Segurança', 'Reforço do efetivo da Polícia Federal no aeroporto regional', MUN_BASE[0], 140, 1, 'Média', 'Encaminhada', 70, -20, { orgao: 'Ministério da Justiça e Segurança Pública' }),
+      dem(9, 'Energia e telecomunicações', 'Sinal de celular e internet na zona rural', MUN_BASE[8], 33, 5, 'Média', 'Nova', 4, 18, { orgao: 'Anatel' }),
+      dem(10, 'Educação', 'Campus do instituto federal no município', MUN_BASE[2], 150, 1, 'Média', 'Encaminhada', 45, 40, { orgao: 'Ministério da Educação (FNDE)' }),
+      dem(11, 'Energia e telecomunicações', 'Audiência pública sobre o reajuste da tarifa de energia', MUN_BASE[0], 64, 3, 'Média', 'Nova', 3, 14, { orgao: 'Aneel' }),
+      dem(12, 'Meio ambiente', 'Licença do Ibama para dragagem do rio', MUN_BASE[1], 88, 2, 'Baixa', 'Nova', 6, 30, { orgao: 'Ibama' }),
+      dem(13, 'Assistência social', 'Crédito rural para pequenos produtores atingidos pela seca', MUN_BASE[7], 105, 4, 'Média', 'Em análise', 11, 25, { orgao: 'Ministério da Agricultura e Pecuária' }),
+      dem(14, 'Segurança', 'Passaporte de urgência para tratamento médico no exterior', MUN_BASE[5], 49, 3, 'Alta', 'Resolvida', 40, -32,
+        { orgao: 'Polícia Federal', resolvidoEm: iso(addDays(TODAY, -34)), retornoEm: iso(addDays(TODAY, -34)), desfecho: 'Atendida' }),
+      dem(15, 'Infraestrutura', 'Asfalto de rua com emenda parlamentar', MUN_BASE[11], 96, 5, 'Baixa', 'Arquivada', 90, -60,
+        { orgao: 'Ministério das Cidades', retornoEm: iso(addDays(TODAY, -75)), desfecho: 'Negada', retorno: 'Calçamento de rua é obra do município: orientamos a procurar a prefeitura e a Câmara Municipal.' }),
+      dem(16, 'Assistência social', 'CPF suspenso na Receita Federal', MUN_BASE[1], 118, 4, 'Baixa', 'Arquivada', 120, -95,
+        { orgao: 'Receita Federal', retornoEm: iso(addDays(TODAY, -100)), desfecho: 'Encerrada' })
+    ]
+  };
+  const demandas = DEM_POR_PERFIL[PERFIL_ID]();
+  const _v3 = [   // versão de 19/12 (federal, com bairros)
+    demV3(1, 'Saúde', 'Recurso federal para ambulância do Samu regional', 'Centro', 12, 2, 'Alta', 'Em análise', 9, 3, { orgao: 'Ministério da Saúde' }),
+    demV3(2, 'Saúde', 'Habilitação de leitos de UTI no hospital regional', 'Alto da Serra', 58, 5, 'Alta', 'Aguardando órgão', 75, -12, { orgao: 'Ministério da Saúde' }),
+    demV3(3, 'Assistência social', 'BPC negado a pessoa com deficiência: pedido de revisão', 'Vila Nova', 27, 4, 'Alta', 'Encaminhada', 33, -3, { orgao: 'INSS' }),
+    demV3(4, 'Mobilidade', 'Duplicação do trecho urbano da rodovia federal', 'Jardim América', 41, 1, 'Alta', 'Em análise', 50, -6, { orgao: 'DNIT' }),
+    demV3(5, 'Infraestrutura', 'Obra do Minha Casa, Minha Vida paralisada', 'Conjunto Esperança', 73, 3, 'Alta', 'Aguardando órgão', 64, 0, { orgao: 'Caixa Econômica Federal' }),
+    demV3(6, 'Meio ambiente', 'Reconhecimento de situação de emergência pela estiagem', 'Morada do Sol', 96, 2, 'Alta', 'Aguardando órgão', 20, 5, { orgao: 'Defesa Civil Nacional' }),
+    demV3(7, 'Educação', 'Atraso no repasse do FNDE para o transporte escolar', 'Santa Luzia', 118, 4, 'Média', 'Em análise', 14, 2, { orgao: 'Ministério da Educação (FNDE)' }),
+    demV3(8, 'Segurança', 'Reforço do efetivo da Polícia Federal no aeroporto regional', 'Centro', 140, 1, 'Média', 'Encaminhada', 70, -20, { orgao: 'Ministério da Justiça e Segurança Pública' }),
+    demV3(9, 'Infraestrutura', 'Sinal de celular e internet na zona rural', 'Alto da Serra', 33, 5, 'Média', 'Nova', 4, 18, { orgao: 'Anatel' }),
+    demV3(10, 'Educação', 'Campus do instituto federal no município', 'Jardim América', 150, 1, 'Média', 'Encaminhada', 45, 40, { orgao: 'Ministério da Educação (FNDE)' }),
+    demV3(11, 'Iluminação pública', 'Audiência pública sobre o reajuste da tarifa de energia', 'Centro', 64, 3, 'Média', 'Nova', 3, 14, { orgao: 'Aneel' }),
+    demV3(12, 'Meio ambiente', 'Licença do Ibama para dragagem do rio', 'Vila Nova', 88, 2, 'Baixa', 'Nova', 6, 30, { orgao: 'Ibama' }),
+    demV3(13, 'Assistência social', 'Crédito rural para pequenos produtores atingidos pela seca', 'Morada do Sol', 105, 4, 'Média', 'Em análise', 11, 25, { orgao: 'Ministério da Agricultura e Pecuária' }),
+    demV3(14, 'Segurança', 'Passaporte de urgência para tratamento médico no exterior', 'Santa Luzia', 49, 3, 'Alta', 'Resolvida', 40, -32,
       { orgao: 'Polícia Federal', resolvidoEm: iso(addDays(TODAY, -34)), retornoEm: iso(addDays(TODAY, -34)), desfecho: 'Atendida' }),
-    dem(15, 'Infraestrutura', 'Asfalto de rua do bairro com emenda parlamentar', 'Conjunto Esperança', 96, 5, 'Baixa', 'Arquivada', 90, -60,
+    demV3(15, 'Infraestrutura', 'Asfalto de rua do bairro com emenda parlamentar', 'Conjunto Esperança', 96, 5, 'Baixa', 'Arquivada', 90, -60,
       { orgao: 'Ministério das Cidades', retornoEm: iso(addDays(TODAY, -75)), desfecho: 'Negada', retorno: 'Calçamento de rua é obra do município: orientamos a procurar a prefeitura e a Câmara Municipal.' }),
-    dem(16, 'Assistência social', 'CPF suspenso na Receita Federal', 'Vila Nova', 118, 4, 'Baixa', 'Arquivada', 120, -95,
+    demV3(16, 'Assistência social', 'CPF suspenso na Receita Federal', 'Vila Nova', 118, 4, 'Baixa', 'Arquivada', 120, -95,
       { orgao: 'Receita Federal', retornoEm: iso(addDays(TODAY, -100)), desfecho: 'Encerrada' })
   ];
 
@@ -1211,7 +1362,7 @@ function seed() {
     return { id: i + 1, titulo: t, responsavel: int(1, 5), prazo: iso(addDays(TODAY, int(-6, 18))), prioridade: wpick(PRIOR, [2, 4, 3]), status: st, vinculo: R() < .4 ? demandas[int(0, 73) % demandas.length].protocolo : '', descricao: '' };
   });
 
-  const EMT = [
+  const EMT_MUN = [
     ['PL', 'Institui o programa municipal de hortas comunitárias em áreas públicas ociosas.'],
     ['PL', 'Dispõe sobre a instalação de bebedouros em praças e parques municipais.'],
     ['REQ', 'Requer à Secretaria de Saúde informações sobre a fila de exames de imagem.'],
@@ -1231,13 +1382,52 @@ function seed() {
     ['PLC', 'Dispõe sobre incentivos fiscais para regularização de imóveis no Distrito Industrial.'],
     ['IND', 'Indica a revitalização da praça do Jardim América.']
   ];
-  const cont = { PL: 30, PLC: 4, REQ: 180, IND: 410, MOC: 22 };
+  const EMT = { vereador: EMT_MUN,
+    estadual: [
+      ['PL', 'Institui a política estadual de hortas comunitárias em áreas públicas ociosas.'],
+      ['PL', 'Dispõe sobre a instalação de bebedouros em escolas da rede estadual.'],
+      ['REQ', 'Requer à Secretaria Estadual de Saúde informações sobre a fila de cirurgias eletivas.'],
+      ['IND', 'Indica ao Governo do Estado a recuperação da rodovia estadual entre Serra Clara e Porto Aurora.'],
+      ['MOC', 'Moção de aplauso à associação de produtores rurais de Lagoa Mansa pelos 20 anos de atuação.'],
+      ['PL', 'Institui a Semana Estadual de Prevenção ao Afogamento.'],
+      ['PL', 'Dispõe sobre a transparência da fila de regulação de leitos hospitalares.'],
+      ['REQ', 'Requer à Secretaria de Segurança Pública dados sobre o efetivo policial no interior.'],
+      ['PL', 'Cria o selo estadual Empresa Amiga da Juventude.'],
+      ['IND', 'Indica a ampliação do atendimento da Defensoria Pública no interior.'],
+      ['PLC', 'Altera a lei orgânica da Polícia Civil para criar delegacias regionais da mulher.'],
+      ['PEC', 'Altera a Constituição Estadual para garantir parte das emendas individuais à saúde.'],
+      ['REQ', 'Requer ao Detran informações sobre o tempo de espera para a primeira habilitação.'],
+      ['IND', 'Indica a construção de escola técnica estadual em Vale Serena.'],
+      ['PL', 'Dispõe sobre a isenção de IPVA para veículos adaptados de pessoas com deficiência.'],
+      ['MOC', 'Moção de pesar pelo falecimento de liderança comunitária de Bom Retiro do Vale.'],
+      ['PLC', 'Dispõe sobre incentivos do ICMS para pequenas agroindústrias.'],
+      ['IND', 'Indica a ampliação da rede de abastecimento de água em Pedra Alta.']],
+    federal: [
+      ['PL', 'Institui a Política Nacional de Hortas Comunitárias em áreas públicas ociosas.'],
+      ['PL', 'Dispõe sobre a transparência das filas de cirurgias eletivas no SUS.'],
+      ['REQ', 'Requer ao Ministro da Saúde informações sobre a habilitação de leitos de UTI.'],
+      ['INC', 'Sugere ao Ministério dos Transportes a duplicação do trecho urbano da rodovia federal em Serra Clara.'],
+      ['PL', 'Institui a Semana Nacional de Prevenção ao Afogamento.'],
+      ['PLP', 'Altera a Lei de Responsabilidade Fiscal para priorizar obras paradas com recursos federais.'],
+      ['PEC', 'Altera a Constituição para fixar prazo de pagamento das emendas individuais.'],
+      ['PDL', 'Susta portaria que restringe o acesso de pequenos municípios a programas habitacionais.'],
+      ['REQ', 'Requer audiência pública sobre o reajuste das tarifas de energia elétrica.'],
+      ['PL', 'Cria o selo nacional Empresa Amiga da Juventude.'],
+      ['INC', 'Sugere ao INSS uma força-tarefa para reduzir a fila de benefícios.'],
+      ['PL', 'Dispõe sobre a prioridade de matrícula para irmãos na mesma escola pública.'],
+      ['REQ', 'Requer ao Ministro da Educação informações sobre atrasos nos repasses do transporte escolar.'],
+      ['PLP', 'Dispõe sobre crédito rural para pequenos produtores atingidos por estiagem.'],
+      ['PL', 'Amplia o acesso ao BPC para pessoas com deficiência em situação de vulnerabilidade.'],
+      ['INC', 'Sugere à Anatel metas de cobertura de celular em áreas rurais.'],
+      ['PDL', 'Susta resolução que aumenta exigências para o cadastro de agricultores familiares.'],
+      ['PL', 'Institui o Dia Nacional do Voluntariado em Defesa Civil.']] }[PERFIL_ID];
+  const cont = { vereador: { PL: 30, PLC: 4, REQ: 180, IND: 410, MOC: 22 }, estadual: { PL: 120, PLC: 15, PEC: 3, REQ: 260, IND: 340, MOC: 45 }, federal: { PL: 1800, PLP: 90, PEC: 30, PDL: 400, REQ: 2500, INC: 900 } }[PERFIL_ID];
   const proposicoes = EMT.map(([tipo, ementa], i) => {
     const ap = addDays(TODAY, -int(5, 300));
-    const st = tipo === 'IND' || tipo === 'REQ' ? wpick(P_STATUS, [2, 0, 0, 6, 0, 1]) : wpick(P_STATUS, [2, 4, 2, 3, 1, 1]);
+    const st = ['IND', 'INC', 'REQ'].includes(tipo) ? wpick(P_STATUS, [2, 0, 0, 6, 0, 1]) : wpick(P_STATUS, [2, 4, 2, 3, 1, 1]);
     cont[tipo] += int(1, 9);
     const tram = [{ d: iso(ap), txt: 'Protocolada na Secretaria Legislativa.' }];
-    const com = tipo === 'PL' || tipo === 'PLC' ? pick(COMISSOES.slice(0, 5)) : '—';
+    const com = ['PL', 'PLC', 'PLP', 'PEC', 'PDL'].includes(tipo) ? pick(COMISSOES.slice(0, 5)) : '—';
     let dd = ap;
     const stepOf = ['Protocolada', 'Em comissão', 'Pronta para pauta'];
     if (st !== 'Protocolada') {
@@ -1250,7 +1440,10 @@ function seed() {
     return { id: i + 1, tipo, numero: cont[tipo], ano: ap.getFullYear(), ementa, situacao: st, comissao: com, apresentacao: iso(ap), tram };
   });
 
-  const EOB = [['Reforma da quadra poliesportiva do Conjunto Esperança', 'Secretaria de Esportes', 'Esporte'], ['Aquisição de ambulância para o pronto-atendimento', 'Secretaria de Saúde', 'Saúde'], ['Equipamentos odontológicos para a UBS Boa Vista', 'Secretaria de Saúde', 'Saúde'], ['Custeio de escolinha de futebol para jovens', 'Associação Esportiva Recanto Verde', 'Esporte'], ['Material pedagógico para creches municipais', 'Secretaria de Educação', 'Educação'], ['Troca da iluminação da Praça Central por LED', 'Secretaria de Serviços Urbanos', 'Infraestrutura'], ['Cursos de qualificação profissional para mulheres', 'Instituto Mulheres em Rede', 'Assistência social'], ['Oficinas de música no centro cultural', 'Secretaria de Cultura', 'Cultura'], ['Reforma do centro comunitário Santa Luzia', 'Secretaria de Obras', 'Infraestrutura'], ['Cadeiras de rodas para a APAE', 'APAE Campo Sereno', 'Assistência social'], ['Climatização de salas da escola municipal', 'Secretaria de Educação', 'Educação'], ['Festival de cultura popular do Vila Nova', 'Secretaria de Cultura', 'Cultura']];
+  const EOB_MUN = [['Reforma da quadra poliesportiva do Conjunto Esperança', 'Secretaria de Esportes', 'Esporte'], ['Aquisição de ambulância para o pronto-atendimento', 'Secretaria de Saúde', 'Saúde'], ['Equipamentos odontológicos para a UBS Boa Vista', 'Secretaria de Saúde', 'Saúde'], ['Custeio de escolinha de futebol para jovens', 'Associação Esportiva Recanto Verde', 'Esporte'], ['Material pedagógico para creches municipais', 'Secretaria de Educação', 'Educação'], ['Troca da iluminação da Praça Central por LED', 'Secretaria de Serviços Urbanos', 'Infraestrutura'], ['Cursos de qualificação profissional para mulheres', 'Instituto Mulheres em Rede', 'Assistência social'], ['Oficinas de música no centro cultural', 'Secretaria de Cultura', 'Cultura'], ['Reforma do centro comunitário Santa Luzia', 'Secretaria de Obras', 'Infraestrutura'], ['Cadeiras de rodas para a APAE', 'APAE Campo Sereno', 'Assistência social'], ['Climatização de salas da escola municipal', 'Secretaria de Educação', 'Educação'], ['Festival de cultura popular do Vila Nova', 'Secretaria de Cultura', 'Cultura']];
+  const EOB = { vereador: EOB_MUN,
+    estadual: [['Equipamentos para o hospital regional de Serra Clara', 'Secretaria Estadual de Saúde', 'Saúde'], ['Reforma da escola estadual de ensino médio de Porto Aurora', 'Secretaria Estadual de Educação', 'Educação'], ['Viaturas para a Polícia Militar no interior', 'Secretaria de Segurança Pública', 'Infraestrutura'], ['Ginásio poliesportivo em Lagoa Mansa', 'Prefeitura de Lagoa Mansa', 'Esporte'], ['Ambulância para Vale Serena', 'Prefeitura de Vale Serena', 'Saúde'], ['Pavimentação de estrada vicinal em Pedra Alta', 'Prefeitura de Pedra Alta', 'Infraestrutura'], ['Cursos de qualificação para mulheres no interior', 'Instituto Mulheres em Rede', 'Assistência social'], ['Festival regional de cultura popular', 'Secretaria Estadual de Cultura', 'Cultura'], ['Reforma do centro de convivência do idoso de Campo Sereno', 'Prefeitura de Campo Sereno', 'Assistência social'], ['Cadeiras de rodas para a APAE de Serra Clara', 'APAE Serra Clara', 'Assistência social'], ['Laboratório de informática em escola estadual', 'Secretaria Estadual de Educação', 'Educação'], ['Escolinha de futebol para jovens em Rio Sereno', 'Associação Esportiva Rio Sereno', 'Esporte']],
+    federal: [['Custeio da atenção primária em Serra Clara', 'Fundo Municipal de Saúde de Serra Clara', 'Saúde'], ['Ambulância do Samu regional', 'Fundo Municipal de Saúde de Campo Sereno', 'Saúde'], ['Ampliação de escola com quatro salas de aula', 'Prefeitura de Porto Aurora', 'Educação'], ['Pavimentação do acesso rural ao distrito', 'Prefeitura de Vale Serena', 'Infraestrutura'], ['Ginásio poliesportivo', 'Prefeitura de Lagoa Mansa', 'Esporte'], ['Equipamentos para a UBS central', 'Fundo Municipal de Saúde de Pedra Alta', 'Saúde'], ['Cursos de qualificação profissional para mulheres', 'Instituto Mulheres em Rede', 'Assistência social'], ['Centro cultural regional', 'Prefeitura de Bom Retiro do Vale', 'Cultura'], ['Máquinas para estradas vicinais', 'Prefeitura de Rio Sereno', 'Infraestrutura'], ['Cadeiras de rodas para a APAE', 'APAE Campo Sereno', 'Assistência social'], ['Ônibus escolar', 'Prefeitura de Colina Verde', 'Educação'], ['Escolinha de futebol para jovens', 'Associação Esportiva Várzea Nova', 'Esporte']] }[PERFIL_ID];
   const emendas = EOB.map(([objeto, beneficiario, area], i) => ({ id: i + 1, numero: i + 1, ano: TODAY.getFullYear(), objeto, beneficiario, area, valor: int(6, 90) * 5000, situacao: wpick(E_STATUS, [3, 3, 3, 3]) }));
 
   const visitas = [], ligacoes = [];
@@ -1281,6 +1474,7 @@ function seed() {
   // as 74 demandas da versão anterior, para reconhecer um navegador com os exemplos antigos intocados (não vai para o D salvo)
   Object.defineProperty(out, 'demandasAntigas', { value: _ger });
   Object.defineProperty(out, 'demandasV2', { value: _v2 });
+  Object.defineProperty(out, 'demandasV3', { value: _v3 });
   return out;
 }
 
@@ -1468,7 +1662,7 @@ function vRede() {
 }
 
 function vMapa() {
-  const st = ui('mapa', { sel: 'Centro' });
+  const st = ui('mapa', { sel: BN[0] });
   const cnt = {}, dem = {};
   D.contatos.forEach(c => cnt[c.bairro] = (cnt[c.bairro] || 0) + 1);
   D.demandas.filter(aberta).forEach(d => dem[d.bairro] = (dem[d.bairro] || 0) + 1);
@@ -1800,7 +1994,7 @@ const SCHEMA = {
     validate: v => v.fim <= v.inicio ? 'O término precisa ser depois do início.' : '',
     fields: [{ k: 'titulo', l: 'Título', req: 1, w: 1 }, { k: 'tipo', l: 'Tipo', t: 'select', o: opt(EV_TIPOS) }, { k: 'agenda', l: 'Agenda', t: 'select', o: opt(AGENDAS) }, { k: 'inicio', l: 'Início', t: 'datetime-local', req: 1 }, { k: 'fim', l: 'Término', t: 'datetime-local', req: 1 }, { k: 'local', l: 'Local', w: 1 }, { k: 'descricao', l: 'Pauta e observações', t: 'textarea', w: 1 }] },
   demanda: { coll: 'demandas', novo: 'Registrar demanda', ok: 'Demanda registrada', label: x => `${x.protocolo} · ${x.titulo}`,
-    def: () => ({ status: 'Nova', prioridade: 'Média', abertura: T0, prazo: iso(addDays(TODAY, 30)), responsavel: 2, categoria: 'Infraestrutura', bairro: 'Centro', orgao: ORGAOS[1], resolvidoEm: null }),
+    def: () => ({ status: 'Nova', prioridade: 'Média', abertura: T0, prazo: iso(addDays(TODAY, 30)), responsavel: 2, categoria: 'Infraestrutura', bairro: BN[0], orgao: ORGAOS[1], resolvidoEm: null }),
     create: x => { x.protocolo = `DEM-${TODAY.getFullYear()}-${pad(x.id).padStart(4, '0')}`; },
     after: x => { if (x.status === 'Resolvida' && !x.resolvidoEm) x.resolvidoEm = T0; if (x.status !== 'Resolvida') x.resolvidoEm = null; },
     fields: [{ k: 'titulo', l: 'Assunto', req: 1, w: 1 }, { k: 'categoria', l: 'Tema', t: 'select', o: opt(D_CATS) }, { k: 'bairro', l: 'Bairro', t: 'select', o: opt(BN) }, { k: 'solicitante', l: 'Solicitante', t: 'contact', req: 1, w: 1 }, { k: 'orgao', l: 'Órgão responsável', t: 'select', o: opt(ORGAOS), w: 1 }, { k: 'responsavel', l: 'Responsável no gabinete', t: 'member' }, { k: 'prioridade', l: 'Prioridade', t: 'select', o: opt(PRIOR) }, { k: 'status', l: 'Situação', t: 'select', o: opt(D_STATUS) }, { k: 'prazo', l: 'Prazo', t: 'date' }, { k: 'descricao', l: 'Descrição', t: 'textarea', w: 1 }] },
@@ -1830,7 +2024,12 @@ const SCHEMA = {
 function field(f, v) {
   const id = 'fld-' + f.k, req = f.req ? ' required' : '';
   const lab = `<label for="${id}">${esc(f.l)}${f.req ? ' *' : ''}</label>`;
-  const options = (list, sel) => list.map(o => { const [ov, ol] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(ov)}" ${String(sel) === String(ov) ? 'selected' : ''}>${esc(ol)}</option>`; }).join('');
+  const options = (list, sel) => {
+    const tem = sel != null && sel !== '' && list.some(o => String(Array.isArray(o) ? o[0] : o) === String(sel));
+    // valor gravado que não está na lista do perfil atual (ex.: bairro antigo, órgão de outra esfera): continua selecionado
+    const extra = sel != null && sel !== '' && !tem ? `<option value="${esc(sel)}" selected>${esc(sel)}</option>` : '';
+    return extra + list.map(o => { const [ov, ol] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(ov)}" ${String(sel) === String(ov) ? 'selected' : ''}>${esc(ol)}</option>`; }).join('');
+  };
   let c;
   switch (f.t) {
     case 'select': c = `<select id="${id}" name="${f.k}"${req}>${options(f.o(), v)}</select>`; break;
@@ -1905,7 +2104,7 @@ function openProposicao(id) {
     <div class="dh"><div><p class="eyebrow">${P_TIPO_NOME[p.tipo]}</p><h2 class="mono">${p.tipo} ${pad(p.numero).padStart(3, '0')}/${p.ano}</h2></div><button type="button" class="icon-btn" data-act="drawer-close" aria-label="Fechar">×</button></div>
     <div class="db">
       <p style="font-size:15px;max-width:60ch">${esc(p.ementa)}</p>
-      <dl class="kv"><dt>Situação</dt><dd>${chip(p.situacao)}</dd><dt>Comissão</dt><dd>${esc(p.comissao)}</dd><dt>Apresentação</dt><dd class="num">${fD(p.apresentacao)}</dd><dt>Autoria</dt><dd>Ver. Marta Lacerda</dd></dl>
+      <dl class="kv"><dt>Situação</dt><dd>${chip(p.situacao)}</dd><dt>Comissão</dt><dd>${esc(p.comissao)}</dd><dt>Apresentação</dt><dd class="num">${fD(p.apresentacao)}</dd><dt>Autoria</dt><dd>${esc(PM.ident)}</dd></dl>
       <div class="sect"><h3>Tramitação</h3><ul class="timeline">${[...p.tram].reverse().map(t => `<li><span class="d">${fD(t.d)}</span><span>${esc(t.txt)}</span></li>`).join('')}</ul></div>
       <div class="sect"><h3>Registrar movimentação</h3><div class="inline-add"><input id="tram-txt" placeholder="Ex.: Incluída na pauta da sessão de terça" aria-label="Nova movimentação"><button type="button" class="btn" data-act="tram-add" data-id="${id}">Adicionar</button></div></div>
     </div>
@@ -1981,7 +2180,7 @@ document.addEventListener('click', e => {
     case 'cal-mode': ui('agenda').modo = a.dataset.k; render(); break;
     case 'cal-new': openForm('evento', 0, { inicio: `${a.dataset.d}T09:00`, fim: `${a.dataset.d}T10:00` }); break;
     case 'cal-goweek': { const s = ui('agenda'); s.modo = 'semana'; s.cur = a.dataset.d; render(); break; }
-    case 'copy-parabens': { const c = byId('contatos', id); copyText(`Olá, ${first(c.nome)}! Hoje é seu dia e a gente não podia deixar passar. Desejo muita saúde, paz e conquistas neste novo ano de vida. Conte sempre com o nosso gabinete. Um abraço, vereadora Marta Lacerda.`, `Mensagem para ${first(c.nome)} copiada`); break; }
+    case 'copy-parabens': { const c = byId('contatos', id); copyText(`Olá, ${first(c.nome)}! Hoje é seu dia e a gente não podia deixar passar. Desejo muita saúde, paz e conquistas neste novo ano de vida. Conte sempre com o nosso gabinete. Um abraço, ${PM.trat} Marta Lacerda.`, `Mensagem para ${first(c.nome)} copiada`); break; }
     case 'copy': copyText(a.dataset.text, 'Link copiado'); break;
     case 'rede-sel': ui('rede').sel = id; render(); break;
     case 'map-sel': ui('mapa').sel = a.dataset.k; render(); break;
@@ -2143,7 +2342,7 @@ function seedExtra() {
     { id: 1, nome: 'Demandas em aberto por bairro', mod: 'demandas', cols: ['protocolo', 'titulo', 'bairro', 'status', 'prazo'], fv: '' },
     { id: 2, nome: 'Contatos de Santa Luzia', mod: 'contatos', cols: ['nome', 'telefone', 'bairro', 'categoria'], fv: 'Santa Luzia' }
   ];
-  return { canais, disparos, grupos, waContatos, auto, recorrentes, despesas, pastas, arquivos, usuarios, modelos, favs: ['fed-3', 'fed-11'], lidas: [], feeds: ['Campo Sereno', 'Marta Lacerda', 'transporte coletivo'] };
+  return { canais, disparos, grupos, waContatos, auto, recorrentes, despesas, pastas, arquivos, usuarios, modelos, favs: ['fed-3', 'fed-11'], lidas: [], feeds: PM.feeds.slice() };
 }
 window.seedExtra = seedExtra;
 function audiencia(p) {
@@ -2168,24 +2367,24 @@ const ELEI = (() => {
       let nome = 'Marta Lacerda';
       if (!(i === 0 && marta)) { do nome = pick(NOMES_F); while (used.has(nome)); }
       used.add(nome);
-      cands.push({ id: i + 1, nome, partido: i === 0 && marta ? 'UNIR' : pick(PARTIDOS), numero: cargo === 'Prefeito' ? 10 + i * 13 + int(0, 9) : (i === 0 && marta ? 21333 : int(10100, 90999)), forca: i === 0 && marta ? (ano === 2024 ? 1.9 : 1.05) : .4 + R() * 1.8, afin: Object.fromEntries(BN.map(b => [b, .5 + R()])) });
+      cands.push({ id: i + 1, nome, partido: i === 0 && marta ? 'UNIR' : pick(PARTIDOS), numero: cargo === PM.elei.maj ? 10 + i * 13 + int(0, 9) : (i === 0 && marta ? 21333 : int(10100, 90999)), forca: i === 0 && marta ? (ano === +PM.elei.anos[0] ? 1.9 : 1.05) : .4 + R() * 1.8, afin: Object.fromEntries(BN.map(b => [b, .5 + R()])) });
     }
     if (marta) Object.assign(cands[0].afin, { 'Santa Luzia': 2.4, 'São José': 2.0, 'Recanto Verde': 1.8 });
     let aptos = 0, comp = 0, br = 0, nu = 0, outros = 0; const porLocal = {};
     for (const l of locais) {
       const a = Math.round(l.aptos * (ano === 2020 ? .96 : 1)), c = Math.round(a * (.76 + R() * .07)), b = Math.round(c * .03), nn = Math.round(c * .05);
       aptos += a; comp += c; br += b; nu += nn;
-      const val = c - b - nn, pool = val * (cargo === 'Prefeito' ? 1 : .58); outros += val - pool;
+      const val = c - b - nn, pool = val * (cargo === PM.elei.maj ? 1 : .58); outros += val - pool;
       const w = cands.map(cd => cd.forca * cd.afin[l.bairro] * (.8 + R() * .4)), sw = w.reduce((x, y) => x + y, 0);
       porLocal[l.id] = {}; cands.forEach((cd, k) => porLocal[l.id][cd.id] = Math.round(pool * w[k] / sw));
     }
     cands.forEach(cd => cd.votos = locais.reduce((s, l) => s + porLocal[l.id][cd.id], 0));
     cands.sort((a, b) => b.votos - a.votos);
     const validos = comp - br - nu;
-    cands.forEach((cd, i) => { cd.pos = i + 1; cd.sit = cargo === 'Prefeito' ? (i === 0 ? 'Eleito' : 'Não eleito') : i < 8 ? 'Eleito' : i < 12 ? 'Suplente' : 'Não eleito'; });
+    cands.forEach((cd, i) => { cd.pos = i + 1; cd.sit = cargo === PM.elei.maj ? (i === 0 ? 'Eleito' : 'Não eleito') : i < 8 ? 'Eleito' : i < 12 ? 'Suplente' : 'Não eleito'; });
     pleitos[`${ano}|${cargo}`] = { ano, cargo, cands, porLocal, aptos, comp, br, nu, validos, outros: Math.round(outros), secoes: locais.reduce((s, l) => s + l.secoes, 0) };
   };
-  mk(2024, 'Vereador', 14, true); mk(2020, 'Vereador', 12, true); mk(2024, 'Prefeito', 4, false); mk(2020, 'Prefeito', 3, false);
+  { const [a0, a1] = PM.elei.anos.map(Number); mk(a0, PM.elei.prop, 14, true); mk(a1, PM.elei.prop, 12, true); mk(a0, PM.elei.maj, 4, false); mk(a1, PM.elei.maj, 3, false); }
   return { locais, pleitos };
 })();
 const votosBairro = (P, cid) => BN.map(b => ({ l: b, v: ELEI.locais.filter(l => l.bairro === b).reduce((s, l) => s + P.porLocal[l.id][cid], 0) }));
@@ -2233,13 +2432,22 @@ const ORC = (() => {
 const NEWS = (() => {
   const R = rng(55), int = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
   const FONTES = ['Jornal do Vale', 'Portal Campo Sereno', 'Rádio Serena FM', 'Diário Regional', 'TV Vale Sereno'];
-  const T = {
+  const T_MUN = {
     'Campo Sereno': ['Prefeitura de Campo Sereno anuncia recapeamento de 14 ruas até dezembro', 'Campo Sereno abre inscrições para cursos gratuitos de qualificação', 'Chuva forte causa alagamentos em três bairros de Campo Sereno', 'Feira do produtor volta ao Centro de Campo Sereno aos sábados', 'Campo Sereno registra queda de 12% nos atendimentos de urgência', 'Câmara de Campo Sereno aprova orçamento de 2027 em primeira votação', 'Nova UBS do Conjunto Esperança começa a funcionar em novembro', 'Campo Sereno terá semana municipal de prevenção ao afogamento'],
     'Marta Lacerda': ['Vereadora Marta Lacerda cobra cronograma de recapeamento da prefeitura', 'Projeto de Marta Lacerda sobre hortas comunitárias passa na comissão', 'Marta Lacerda realiza plantão de atendimento em Santa Luzia', 'Moção de Marta Lacerda homenageia associação do Recanto Verde', 'Em entrevista, Marta Lacerda defende transparência na fila das creches', 'Marta Lacerda pede informações sobre a fila de exames de imagem'],
     'transporte coletivo': ['Audiência pública discute reajuste da tarifa de ônibus', 'Usuários reclamam de atrasos na linha Alto da Serra–Centro', 'Prefeitura estuda integração tarifária no transporte coletivo', 'Empresa de ônibus apresenta plano de renovação da frota', 'Abrigos de ônibus serão trocados em cinco bairros']
   };
+  const T = { vereador: T_MUN,
+    estadual: {
+      'Assembleia Legislativa': ['Assembleia aprova orçamento do estado para 2027 em primeira votação', 'Comissão de Saúde da Assembleia ouve secretário sobre fila de cirurgias', 'Assembleia faz audiência pública sobre segurança no interior', 'Deputados estaduais debatem reajuste do piso do magistério', 'Assembleia aprova criação de delegacias regionais da mulher', 'Frente parlamentar discute estradas estaduais em mau estado', 'Governo envia à Assembleia projeto de renegociação de dívidas do ICMS'],
+      'Marta Lacerda': ['Deputada Marta Lacerda cobra recuperação da rodovia estadual entre Serra Clara e Porto Aurora', 'Projeto de Marta Lacerda sobre hortas comunitárias passa na comissão', 'Marta Lacerda percorre municípios da região norte', 'Moção de Marta Lacerda homenageia produtores rurais de Lagoa Mansa', 'Em entrevista, Marta Lacerda defende transparência na regulação de leitos', 'Marta Lacerda pede dados sobre o efetivo da Polícia Militar no interior'],
+      'saúde regional': ['Hospital regional de Serra Clara amplia leitos de UTI', 'Fila de cirurgias eletivas cai 10% no estado', 'Secretaria de Saúde anuncia mutirão de exames no interior', 'Consórcio de saúde da região norte ganha centro de especialidades', 'Municípios reclamam de atraso nos repasses estaduais da saúde'] },
+    federal: {
+      'Câmara dos Deputados': ['Congresso aprova o orçamento federal de 2027', 'Comissão de Saúde da Câmara ouve ministro sobre filas do SUS', 'Câmara faz audiência pública sobre tarifas de energia', 'Deputados debatem mudanças nas regras das emendas parlamentares', 'Plenário aprova projeto que amplia o acesso ao BPC', 'Frente parlamentar discute obras federais paradas', 'Câmara instala comissão especial sobre a reforma administrativa'],
+      'Marta Lacerda': ['Deputada Marta Lacerda cobra do DNIT a duplicação do trecho urbano da rodovia federal', 'Projeto de Marta Lacerda sobre hortas comunitárias avança na comissão', 'Marta Lacerda visita municípios atingidos pela estiagem', 'Marta Lacerda destina emendas para a saúde de cinco municípios', 'Em entrevista, Marta Lacerda defende transparência nas filas do INSS', 'Marta Lacerda pede ao Ministério da Saúde a habilitação de leitos de UTI'],
+      'emendas parlamentares': ['Governo libera nova parcela de emendas individuais', 'Prefeituras correm para enviar planos de trabalho das transferências especiais', 'Tribunal de contas aponta atrasos na execução de emendas de bancada', 'Emendas para a saúde lideram os pagamentos do ano', 'Municípios pequenos dependem de emendas para obras'] } }[PERFIL_ID];
   const items = []; let id = 0;
-  for (const [feed, list] of Object.entries(T)) list.forEach(t => items.push({ id: ++id, feed, titulo: t, fonte: pick(FONTES), horas: int(1, 220), resumo: `${t}. A matéria traz detalhes sobre prazos, bairros atendidos e a posição de vereadores e moradores ouvidos pela reportagem.` }));
+  for (const [feed, list] of Object.entries(T)) list.forEach(t => items.push({ id: ++id, feed, titulo: t, fonte: pick(FONTES), horas: int(1, 220), resumo: `${t}. A matéria traz detalhes sobre prazos, bairros atendidos e a posição de ${PM.pares} e moradores ouvidos pela reportagem.` }));
   return items.sort((a, b) => a.horas - b.horas);
 })();
 const quando = h => h < 24 ? `há ${h} h` : h < 48 ? 'ontem' : `há ${Math.floor(h / 24)} dias`;
@@ -2379,9 +2587,9 @@ function qrSvg(seedN) {
 
 /* ---------- telas: inteligência eleitoral ---------- */
 const NOTA_ELEI = '<p class="note">Dados simulados para demonstração. Na versão real, a fonte é a base pública de resultados por seção eleitoral.</p>';
-const eleiFiltros = (st, id, extra = '') => `<div class="filters-row"><select class="fsel" id="${id}-ano" data-elei="${id}" data-k="ano" aria-label="Ano">${['2024', '2020'].map(a => `<option ${st.ano === a ? 'selected' : ''}>${a}</option>`).join('')}</select><select class="fsel" id="${id}-cargo" data-elei="${id}" data-k="cargo" aria-label="Cargo">${['Vereador', 'Prefeito'].map(a => `<option ${st.cargo === a ? 'selected' : ''}>${a}</option>`).join('')}</select><span class="chip s-ok">1º turno · totalizado</span>${extra}</div>`;
+const eleiFiltros = (st, id, extra = '') => `<div class="filters-row"><select class="fsel" id="${id}-ano" data-elei="${id}" data-k="ano" aria-label="Ano">${PM.elei.anos.map(a => `<option ${st.ano === a ? 'selected' : ''}>${a}</option>`).join('')}</select><select class="fsel" id="${id}-cargo" data-elei="${id}" data-k="cargo" aria-label="Cargo">${[PM.elei.prop, PM.elei.maj].map(a => `<option ${st.cargo === a ? 'selected' : ''}>${a}</option>`).join('')}</select><span class="chip s-ok">1º turno · totalizado</span>${extra}</div>`;
 function vResultados() {
-  const st = ui('res', { ano: '2024', cargo: 'Vereador', sel: 0 });
+  const st = ui('res', { ano: PM.elei.anos[0], cargo: PM.elei.prop, sel: 0 });
   const P = ELEI.pleitos[`${st.ano}|${st.cargo}`];
   const sel = P.cands.find(c => c.id === st.sel) || P.cands.find(c => c.nome === 'Marta Lacerda') || P.cands[0];
   const vb = votosBairro(P, sel.id).sort((a, b) => b.v - a.v);
@@ -2403,7 +2611,7 @@ function vResultados() {
   </div>${NOTA_ELEI}</div>`;
 }
 function vComparar() {
-  const st = ui('cmp', { ano: '2024', cargo: 'Vereador', ids: null, por: 'bairro' });
+  const st = ui('cmp', { ano: PM.elei.anos[0], cargo: PM.elei.prop, ids: null, por: 'bairro' });
   const P = ELEI.pleitos[`${st.ano}|${st.cargo}`];
   if (!st.ids || !st.ids.every(id => P.cands.some(c => c.id === id))) st.ids = P.cands.slice(0, 3).map(c => c.id);
   const cs = st.ids.map(id => P.cands.find(c => c.id === id));
@@ -2432,7 +2640,7 @@ function vEleitorado() {
   </tbody></table></div>${NOTA_ELEI}</div>`;
 }
 function vMapaVotos() {
-  const st = ui('mv', { ano: '2024', cargo: 'Vereador', cand: 0 });
+  const st = ui('mv', { ano: PM.elei.anos[0], cargo: PM.elei.prop, cand: 0 });
   const P = ELEI.pleitos[`${st.ano}|${st.cargo}`];
   const c = P.cands.find(x => x.id === st.cand) || P.cands.find(x => x.nome === 'Marta Lacerda') || P.cands[0];
   const vb = Object.fromEntries(votosBairro(P, c.id).map(x => [x.l, x.v]));
@@ -2574,7 +2782,7 @@ function vRelatorios() {
   return `<div class="wrap">${head('Relatórios', 'Monte listas de qualquer módulo, salve como modelo e leve para a planilha.')}
   <div class="grid-3">
     <section class="panel"><div class="panel-h"><h2>Configuração</h2></div><div class="panel-b cfg">
-      <div class="fld"><label for="rel-mod">Módulo</label><select id="rel-mod">${Object.entries(REL).map(([k, v]) => `<option value="${k}" ${st.mod === k ? 'selected' : ''}>${v.l}</option>`).join('')}</select></div>
+      <div class="fld"><label for="rel-mod">Módulo</label><select id="rel-mod">${Object.entries(REL).filter(([k]) => PM.id === 'federal' || k !== 'emendas').map(([k, v]) => `<option value="${k}" ${st.mod === k ? 'selected' : ''}>${v.l}</option>`).join('')}</select></div>
       <div class="fld"><span class="lbl">Colunas</span><div class="checks">${Object.entries(M.cols).map(([k, [l]]) => `<label><input type="checkbox" data-relcol="${k}" ${st.cols.includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>
       <div class="fld"><label for="rel-f">Filtrar por ${M.f[0].toLowerCase()}</label><select id="rel-f"><option value="">Sem filtro</option>${M.f[1].map(o => `<option ${st.fv === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>
       <div class="inline-add"><input id="rel-nome" placeholder="Nome do modelo" aria-label="Nome do modelo"><button type="button" class="btn" data-act="rel-save">Salvar modelo</button></div>
@@ -2590,13 +2798,13 @@ function vExtrato() {
   const st = ui('ext', { bairro: 'Santa Luzia' }), b = st.bairro;
   const C = D.contatos.filter(c => c.bairro === b), Dm = D.demandas.filter(d => d.bairro === b);
   const ev = sortBy(D.eventos.filter(e => e.titulo.includes(b) || e.local.includes(b)), e => e.inicio, -1);
-  const P = ELEI.pleitos['2024|Vereador'], marta = P.cands.find(c => c.nome === 'Marta Lacerda');
+  const P = ELEI.pleitos[`${PM.elei.anos[0]}|${PM.elei.prop}`], marta = P.cands.find(c => c.nome === 'Marta Lacerda');
   const vm = ELEI.locais.filter(l => l.bairro === b).reduce((s, l) => s + P.porLocal[l.id][marta.id], 0);
   const rank = BN.map(x => ({ x, v: ELEI.locais.filter(l => l.bairro === x).reduce((s, l) => s + P.porLocal[l.id][marta.id], 0) })).sort((p, q) => q.v - p.v).findIndex(o => o.x === b) + 1;
   const vis = D.visitas.filter(v => (byId('contatos', v.contato) || {}).bairro === b).length;
   return `<div class="wrap">${head('Extrato do bairro', 'Tudo o que o mandato tem e fez em um bairro, em uma página.')}
   <div class="filters-row"><select class="fsel" id="ext-bairro" aria-label="Bairro">${BN.map(x => `<option ${x === b ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
-  <section class="kpis"><div class="kpi"><span class="l">Contatos</span><span class="v">${C.length}</span><span class="d">${C.filter(c => c.categoria === 'Liderança comunitária').length} lideranças</span></div><div class="kpi"><span class="l">Demandas</span><span class="v">${Dm.length}</span><span class="d">${Dm.filter(d => d.status === 'Resolvida').length} resolvidas · ${Dm.filter(aberta).length} abertas</span></div><div class="kpi"><span class="l">Votos em 2024</span><span class="v">${fN(vm)}</span><span class="d">${rank}º bairro em votação da vereadora</span></div><div class="kpi"><span class="l">Atendimentos</span><span class="v">${vis}</span><span class="d">visitas de moradores ao gabinete</span></div></section>
+  <section class="kpis"><div class="kpi"><span class="l">Contatos</span><span class="v">${C.length}</span><span class="d">${C.filter(c => c.categoria === 'Liderança comunitária').length} lideranças</span></div><div class="kpi"><span class="l">Demandas</span><span class="v">${Dm.length}</span><span class="d">${Dm.filter(d => d.status === 'Resolvida').length} resolvidas · ${Dm.filter(aberta).length} abertas</span></div><div class="kpi"><span class="l">Votos em ${PM.elei.anos[0]}</span><span class="v">${fN(vm)}</span><span class="d">${rank}º bairro em votação da vereadora</span></div><div class="kpi"><span class="l">Atendimentos</span><span class="v">${vis}</span><span class="d">visitas de moradores ao gabinete</span></div></section>
   <div class="grid-2">
     <section class="panel"><div class="panel-h"><h2>Demandas por tema</h2></div><div class="panel-b">${Dm.length ? bars(D_CATS.map(c => ({ l: c, v: Dm.filter(d => d.categoria === c).length })).filter(x => x.v).sort((p, q) => q.v - p.v)) : '<p class="note">Sem demandas.</p>'}</div></section>
     <section class="panel"><div class="panel-h"><h2>Demandas em aberto</h2></div><ul class="rows">${Dm.filter(aberta).slice(0, 8).map(d => `<li class="click" data-act="open" data-type="demanda" data-id="${d.id}"><span class="grow"><span class="t">${esc(d.titulo)}</span><span class="s mono">${d.protocolo}</span></span>${chip(d.status)}</li>`).join('') || '<li class="empty">Nenhuma em aberto.</li>'}</ul></section>
@@ -3163,6 +3371,8 @@ const AREAS = [
   { k: 'rel', t: 'Relatórios', ic: 'report', d: 'Listas para planilha, extrato por bairro e arquivos', p: ['relatorios', 'extrato-bairro', 'drive'] },
   { k: 'config', t: 'Configurações', ic: 'sliders', d: 'Gabinete, equipe, acessos, ambientes e ajuda', p: ['gabinete', 'equipe', 'ambientes', 'novidades', 'ajuda'] }
 ];
+for (const a of AREAS) a.p = a.p.filter(r => !PM.ocultas.includes(r));
+{ const leg = AREAS.find(a => a.k === 'leg'); if (leg) leg.d = PM.legD; }
 const areaOf = r => AREAS.find(a => a.p.includes(r)) || AREAS[0];
 // títulos curtos nas abas
 Object.assign(ROUTES.painel, { t: 'Painel' });
@@ -3662,7 +3872,7 @@ Object.assign(CLS, { 'Chegou': 'warn', 'Na fila': 'info', 'Em atendimento': 'acc
 const CK_URL = 'https://deniogatha.github.io/gestao-de-mandato/#checkin';
 const ckUrl = () => /github\.io$/.test(location.hostname) ? location.href.split('#')[0] + '#checkin' : CK_URL;
 const RECEPCIONISTA = 2;
-const MSG_VISITA = 'Olá, {nome}! Agradecemos a sua visita ao gabinete hoje. O registro do seu atendimento com {atendente} tem o número {protocolo}. Se precisar, é só responder por aqui. Gabinete da vereadora Marta Lacerda.';
+const MSG_VISITA = 'Olá, {nome}! Agradecemos a sua visita ao gabinete hoje. O registro do seu atendimento com {atendente} tem o número {protocolo}. Se precisar, é só responder por aqui. ' + PM.gabinete + '.';
 const hoje = () => iso(new Date());
 const agora = () => { const d = new Date(); return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const minEntre = (a, b) => a && b ? Math.max(0, Math.round((new Date(b) - new Date(a)) / 6e4)) : 0;
@@ -3688,11 +3898,13 @@ function seedRecepcao(ext) {
   D.contatos.push(novo);
   // [contato, motivo, relato, status, atendente, chegada, fila, início, fim, resumo, encaminhamento, demanda?, whatsapp?]
   const L = [
-    [24, 'Pedido de providência', 'Meu pai pediu a aposentadoria por idade no INSS há oito meses e até agora nada.', 'Atendido', 5, 168, 163, 150, 132, 'Filho relatou pedido de aposentadoria por idade parado há oito meses no INSS, sem exigência registrada. Trouxe o número do requerimento e cópia dos documentos.', 'Aberta demanda para o INSS pela assessoria parlamentar. Caio vai acompanhar o requerimento e dará retorno à família.', ['Aposentadoria por idade parada no INSS há oito meses', 'Assistência social', 'INSS'], 1],
+    ({ vereador: [24, 'Pedido de providência', 'Minha mãe usa fralda geriátrica e a farmácia da unidade de saúde nunca tem.', 'Atendido', 5, 168, 163, 150, 132, 'Filha relatou falta recorrente de fralda geriátrica na farmácia da unidade de saúde do bairro. Trouxe a receita e o cartão do SUS da mãe.', 'Aberta demanda para a Secretaria de Saúde. Caio vai cobrar a reposição do estoque e dará retorno à família.', ['Fralda geriátrica em falta na farmácia municipal', 'Saúde', 'Secretaria de Saúde'], 1],
+      estadual: [24, 'Pedido de providência', 'Meu filho ficou sem vaga no ensino médio da escola estadual perto de casa.', 'Atendido', 5, 168, 163, 150, 132, 'Mãe relatou que o filho de 15 anos ficou sem vaga na escola estadual mais próxima e foi indicado para outra a 18 km, sem transporte.', 'Aberta demanda para a Secretaria Estadual de Educação pela assessoria parlamentar. Caio vai acompanhar e dará retorno à família.', ['Vaga no ensino médio em escola estadual próxima', 'Educação', 'Secretaria Estadual de Educação'], 1],
+      federal: [24, 'Pedido de providência', 'Meu pai pediu a aposentadoria por idade no INSS há oito meses e até agora nada.', 'Atendido', 5, 168, 163, 150, 132, 'Filho relatou pedido de aposentadoria por idade parado há oito meses no INSS, sem exigência registrada. Trouxe o número do requerimento e cópia dos documentos.', 'Aberta demanda para o INSS pela assessoria parlamentar. Caio vai acompanhar o requerimento e dará retorno à família.', ['Aposentadoria por idade parada no INSS há oito meses', 'Assistência social', 'INSS'], 1] })[PERFIL_ID],
     [61, 'Orientação jurídica', 'Preciso de orientação sobre a regularização do terreno da minha mãe.', 'Atendido', 4, 131, 126, 118, 97, 'Visitante herdou terreno sem escritura no bairro. Explicado o programa municipal de regularização fundiária e os documentos exigidos.', 'Entregue lista de documentos. Agendado retorno com a Defensoria em 15 dias; Lívia acompanha.', null, 1],
     [88, 'Agradecimento', 'Vim agradecer pela reforma da praça do bairro.', 'Atendido', 1, 92, 90, 84, 76, 'Liderança agradeceu a reforma da praça e convidou o mandato para a reinauguração com a associação de moradores.', 'Convite repassado à agenda. Diego vai cobrir o evento para as redes.', null, 0],
     [37, 'Pedido de providência', 'Minha mãe espera consulta com cardiologista desde março.', 'Em atendimento', 1, 41, 37, 19],
-    [120, 'Convite para evento', 'Quero convidar a vereadora para a festa da associação no dia 8.', 'Na fila', 5, 26, 22],
+    [120, 'Convite para evento', `Quero convidar a ${PM.trat} para a festa da associação no dia 8.`, 'Na fila', 5, 26, 22],
     [52, 'Busca por emprego', 'Procuro vaga de auxiliar administrativo, trouxe currículo.', 'Na fila', 2, 13, 10],
     [novo.id, 'Pedido de providência', 'A creche do Conjunto Esperança não tem vaga para meu filho de 2 anos.', 'Chegou', null, 4, null, null, null, null, null, null, 0, true],
     [14, 'Reunião política', '', 'Chegou', null, 1]
@@ -3705,7 +3917,7 @@ function seedRecepcao(ext) {
       const v = { id: nextId('visitas'), data: iso(now), contato: cid, motivo, atendente: at, encaminhamento: enc, resumo, checkin: k.id, demanda: null, pdfEm: k.fim, waEm: null };
       v.protocolo = `RV-${now.getFullYear()}-${pad(v.id).padStart(4, '0')}`;
       if (dem) {
-        const d = { ...SCHEMA.demanda.def(), titulo: dem[0], categoria: dem[1], orgao: dem[2], solicitante: cid, bairro: BN.includes(c.bairro) ? c.bairro : 'Centro', responsavel: at, descricao: resumo, id: nextId('demandas') };
+        const d = { ...SCHEMA.demanda.def(), titulo: dem[0], categoria: dem[1], orgao: dem[2], solicitante: cid, bairro: BN.includes(c.bairro) ? c.bairro : BN[0], responsavel: at, descricao: resumo, id: nextId('demandas') };
         SCHEMA.demanda.create(d); D.demandas.push(d); v.demanda = d.id;
       }
       if (wa) v.waEm = t(fim - 1);
@@ -3748,7 +3960,7 @@ async function baixar(nome, blob, okMsg) {
 }
 
 /* ---------- registro da visita em PDF ---------- */
-const pdfTxt = s => String(s ?? '').replace(/[—–]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...');
+const pdfTxt = s => (vocabTudo() ? vocabTxt(s) : String(s ?? '')).replace(/[—–]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...');
 async function pdfVisita(vid) {
   const v = byId('visitas', vid), k = D.checkins.find(x => x.id === v.checkin) || {}, c = byId('contatos', v.contato) || {};
   let jsPDF; try { jsPDF = await jsPDFLib(); } catch (e) { toast('Sem conexão para gerar o PDF. Tente de novo em instantes.'); return; }
@@ -3780,8 +3992,8 @@ async function pdfVisita(vid) {
   doc.setFillColor(...ACC); doc.rect(M, 16, 9, 9, 'F');
   doc.setFillColor(255, 255, 255); doc.triangle(M + 1.8, 19.6, M + 4.5, 17.8, M + 7.2, 19.6, 'F');
   [2.4, 4.1, 5.8].forEach(x => doc.rect(M + x, 20.2, .8, 3.4, 'F'));
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(10); col(INK); doc.text('Gabinete da Vereadora Marta Lacerda', M + 12, 19.6);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); col(MUT); doc.text(pdfTxt('Câmara Municipal de Campo Sereno · Legislatura 2025-2028'), M + 12, 24.2);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(10); col(INK); doc.text(pdfTxt(PM.gabinete), M + 12, 19.6);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); col(MUT); doc.text(pdfTxt(`${PM.casa} · Legislatura ${PM.legislatura}`), M + 12, 24.2);
   doc.setFont('courier', 'bold'); doc.setFontSize(11); col(ACC); doc.text(v.protocolo || `VISITA ${v.id}`, W - M, 19.6, { align: 'right' });
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8); col(MUT); doc.text('Registro de visita', W - M, 24.2, { align: 'right' });
   doc.setDrawColor(...ACC); doc.setLineWidth(.6); doc.line(M, 29, W - M, 29);
@@ -3825,7 +4037,7 @@ async function pdfCartaz() {
   const q = qrcode(0, 'M'); q.addData(ckUrl()); q.make();
   const doc = new jsPDF({ unit: 'mm', format: 'a4' }), W = 210, n = q.getModuleCount(), S = 110, cell = S / n, x0 = (W - S) / 2, y0 = 96;
   doc.setFillColor(22, 87, 63); doc.rect(0, 0, W, 10, 'F');
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(86, 101, 94); doc.text('Gabinete da Vereadora Marta Lacerda', W / 2, 34, { align: 'center' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(86, 101, 94); doc.text(pdfTxt(PM.gabinete), W / 2, 34, { align: 'center' });
   doc.setFont('helvetica', 'bold'); doc.setFontSize(34); doc.setTextColor(23, 33, 28); doc.text(pdfTxt('Chegou? Faça seu check-in'), W / 2, 56, { align: 'center' });
   doc.setFont('helvetica', 'normal'); doc.setFontSize(14); doc.setTextColor(86, 101, 94);
   doc.text(pdfTxt('Aponte a câmera do celular para o código, preencha seus dados'), W / 2, 72, { align: 'center' });
@@ -3845,7 +4057,7 @@ async function pdfCartaz() {
 async function openQR() {
   openDrawer(`<div class="dwrap"><div class="dh"><div><p class="eyebrow">Recepção</p><h2>QR code do check-in</h2></div><button type="button" class="icon-btn" data-act="drawer-close" aria-label="Fechar">×</button></div>
   <div class="db">
-    <div class="ck-poster"><span class="ck-pk">Gabinete da Vereadora Marta Lacerda</span><b>Chegou? Faça seu check-in</b><div class="ck-qr" id="ck-qr"><span class="note">Gerando código…</span></div><span class="ck-pk">Aponte a câmera do celular</span></div>
+    <div class="ck-poster"><span class="ck-pk">${esc(PM.gabinete)}</span><b>Chegou? Faça seu check-in</b><div class="ck-qr" id="ck-qr"><span class="note">Gerando código…</span></div><span class="ck-pk">Aponte a câmera do celular</span></div>
     <div class="linkline"><code>${esc(ckUrl())}</code><button type="button" class="btn sm" data-act="copy" data-text="${esc(ckUrl())}">Copiar link</button></div>
     <div class="ph-act"><button type="button" class="btn primary" data-act="ck-cartaz">Baixar cartaz para imprimir (PDF)</button><a class="btn" href="#checkin">Abrir check-in neste aparelho</a></div>
     <div class="sect"><h3>Como fica na versão final</h3><p class="note" style="max-width:60ch">O visitante lê o código, preenche o formulário no próprio celular e entra na fila desta tela na hora. Neste protótipo não há servidor: o check-in fica salvo no aparelho em que foi feito. Para demonstrar, use “Abrir check-in neste aparelho” ou deixe o formulário aberto em outra aba do mesmo navegador; a fila se atualiza sozinha.</p></div>
@@ -3965,7 +4177,7 @@ function enviarAgradecimento(v, txt) {
 /* ---------- formulário público de check-in (aberto pelo QR code) ---------- */
 function vCheckin() {
   const st = ui('ck');
-  const marca = `<div class="kiosk-brand">${$('.brand svg').outerHTML}<div><b>Gabinete da Vereadora Marta Lacerda</b><span>Câmara Municipal de Campo Sereno</span></div></div>`;
+  const marca = `<div class="kiosk-brand">${$('.brand svg').outerHTML}<div><b>${esc(PM.gabinete)}</b><span>${esc(PM.casa)}</span></div></div>`;
   const pe = `<p class="kiosk-foot"><a href="#recepcao">Equipe do gabinete: ver a fila da recepção</a></p>`;
   if (st.done) {
     const k = D.checkins.find(x => x.id === st.done);
@@ -4078,7 +4290,7 @@ document.addEventListener('submit', e => {
     v.protocolo = `RV-${new Date().getFullYear()}-${pad(v.id).padStart(4, '0')}`;
     const c = byId('contatos', k.contato) || {};
     if ($('#ck-dem').checked) {
-      const S = SCHEMA.demanda, d = { ...S.def(), titulo: $('#ck-dem-tit').value.trim() || k.motivo, categoria: $('#ck-dem-cat').value, orgao: $('#ck-dem-org').value, solicitante: k.contato, bairro: BN.includes(c.bairro) ? c.bairro : 'Centro', responsavel: k.atendente, descricao: resumo, id: nextId('demandas') };
+      const S = SCHEMA.demanda, d = { ...S.def(), titulo: $('#ck-dem-tit').value.trim() || k.motivo, categoria: $('#ck-dem-cat').value, orgao: $('#ck-dem-org').value, solicitante: k.contato, bairro: BN.includes(c.bairro) ? c.bairro : BN[0], responsavel: k.atendente, descricao: resumo, id: nextId('demandas') };
       S.create(d); D.demandas.push(d); v.demanda = d.id;
     }
     D.visitas.push(v); k.visita = v.id;
@@ -4365,7 +4577,7 @@ const cpfFicticio = R => { const d9 = Array.from({ length: 9 }, () => Math.floor
 
 /* ---------- histórico de exemplo: 90 dias de recepção ---------- */
 const SAIDA_MOT = ['Desistiu de esperar', 'Precisou ir embora', 'Voltará outro dia', 'Resolvido por outro canal'];
-const MSG_RETORNO = 'Olá, {nome}! Vimos que você esteve no gabinete em {data} e não conseguiu ser atendido. Quer marcar um horário? É só responder por aqui. Gabinete da vereadora Marta Lacerda.';
+const MSG_RETORNO = 'Olá, {nome}! Vimos que você esteve no gabinete em {data} e não conseguiu ser atendido. Quer marcar um horário? É só responder por aqui. ' + PM.gabinete + '.';
 function seedPresenca(ext) {
   const R = rng(4417), pick = a => a[Math.floor(R() * a.length)], int = (a, b) => a + Math.floor(R() * (b - a + 1));
   const wpick = (a, w) => { let s = w.reduce((x, y) => x + y), r = R() * s; for (let i = 0; i < a.length; i++) { r -= w[i]; if (r < 0) return a[i]; } return a[0]; };
@@ -4685,8 +4897,8 @@ async function prGerar() {
 function pdfTopo(doc, W, titulo, sub) {
   const M = 14;
   doc.setFillColor(22, 87, 63); doc.rect(M, 12, 7, 7, 'F');
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(23, 33, 28); doc.text('Gabinete da Vereadora Marta Lacerda', M + 10, 15.6);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(86, 101, 94); doc.text(pdfTxt('Câmara Municipal de Campo Sereno · Recepção'), M + 10, 19.4);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(23, 33, 28); doc.text(pdfTxt(PM.gabinete), M + 10, 15.6);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(86, 101, 94); doc.text(pdfTxt(`${PM.casa} · Recepção`), M + 10, 19.4);
   doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(23, 33, 28); doc.text(pdfTxt(titulo), M, 30);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(86, 101, 94); doc.text(pdfTxt(sub), M, 35.5);
 }
@@ -4705,7 +4917,7 @@ async function gerarDeclaracao(ref, fin) {
   const cid = k ? k.contato : v.contato, c = byId('contatos', cid) || {}, cpf = (k && k.cpf) || c.cpf || '';
   const data = k ? k.data : v.data, dv = pd(data), atd = k ? k.atendente : v.atendente, protocolo = v ? v.protocolo || '' : '';
   const ext = `${dv.getDate()} de ${MES[dv.getMonth()]} de ${dv.getFullYear()}`;
-  let texto = `Declaramos, para os devidos fins, que ${c.nome || k.nome}${cpf ? `, CPF ${cpfFmt(cpf)},` : ''} compareceu ao Gabinete da Vereadora Marta Lacerda, na Câmara Municipal de Campo Sereno, no dia ${ext}`;
+  let texto = `Declaramos, para os devidos fins, que ${c.nome || k.nome}${cpf ? `, CPF ${cpfFmt(cpf)},` : ''} compareceu ao ${PM.gabinete}, na ${PM.casa}, no dia ${ext}`;
   if (k) {
     texto += `, com check-in registrado na recepção às ${fT(k.chegada)}.`;
     texto += k.status === 'Atendido' ? ` O atendimento ocorreu das ${fT(k.inicio)} às ${fT(k.fim)}, com ${mName(atd)}${protocolo ? `, registro ${protocolo}` : ''}.` : ` Não houve atendimento: a saída foi registrada às ${fT(k.fim)}.`;
@@ -8044,7 +8256,7 @@ function vGabinete() {
   const sobre = C ? (LST ? 'Atividade na Câmara completa: indicadores, gráficos e a lista de proposições com filtros e exportação.' : 'Atividade na Câmara com indicadores e gráficos. A lista completa de proposições é gerada só para os parlamentares acompanhados pela rotina diária.')
     : p.senado ? 'Mandato no Senado: cadastro, cota parlamentar e notícias.'
     : 'Sem mandato no Congresso: o Meu parlamentar mostra o cadastro, a eleição e as notícias. Câmaras municipais e assembleias não têm uma fonte aberta comum para a atividade legislativa.';
-  return `<div class="wrap">${head('Gabinete', 'O titular deste gabinete, um só. Ele define o Meu parlamentar, as emendas do mandato e o resumo do início.')}
+  return `<div class="wrap">${head('Gabinete', 'O titular deste gabinete, um só. Ele define o Meu parlamentar, as emendas do mandato e o resumo do início.')}${typeof perfilPainel === 'function' ? perfilPainel(p) : ''}
   <section class="panel"><div class="panel-b" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${fotoTag(p, 64)}
     <div style="flex:1;min-width:220px"><p class="eyebrow">Titular deste gabinete</p><p style="font-size:1.25rem;font-weight:600;margin:2px 0">${esc(nomeP(p))}</p>
       <p class="note">${esc(p.cargo)}${p.mun ? ' em ' + esc(p.mun) : ''} · ${esc(p.partido)}-${esc(p.uf)} · ${esc(p.sit)}${p.ano ? ' em ' + p.ano : ''}</p><p class="note" style="margin-top:6px">${sobre}</p></div>
@@ -8175,7 +8387,24 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       etapas: ['Ofício entregue', 'Em avaliação no ministério', 'Aceito pelo ministério', 'Empenhado', 'Pago', 'Concluído'],
       nota: 'Não é emenda: é um pedido de apoio a programa ou edital do ministério. Registre o ofício e quem acompanha no órgão.' }
   };
-  const BS_TIPOS_EMENDA = ['saude', 'especial', 'finalidade', 'bancada', 'comissao', 'pleito'];
+  // tipos de emenda do cargo: transferência especial, fundo a fundo, bancada e comissão são do orçamento federal
+  BS_FLUXOS.impositiva = PM.id === 'vereador'
+    ? { nome: 'Emenda impositiva municipal', curto: 'Impositiva', etapas: ['Indicada', 'Análise técnica da prefeitura', 'Empenhada', 'Paga', 'Em execução', 'Concluída'],
+        nota: 'Emenda individual ao orçamento do município. A prefeitura analisa e executa; só deixa de executar por impedimento técnico, que precisa ser comunicado à Câmara.' }
+    : { nome: 'Emenda individual à LOA estadual', curto: 'LOA estadual', etapas: ['Indicada', 'Análise técnica da secretaria', 'Convênio ou termo assinado', 'Empenhada', 'Paga', 'Em execução', 'Concluída'],
+        nota: 'Emenda individual ao orçamento do estado. A secretaria responsável analisa o plano, firma o instrumento com o município ou a entidade e paga conforme a execução.' };
+  if (PM.id !== 'federal') {
+    const ex = PM.id === 'vereador' ? 'na prefeitura' : 'na secretaria estadual';
+    Object.assign(BS_FLUXOS.pleito, { nome: 'Pleito ao Executivo', curto: 'Pleito ao Executivo', etapas: ['Ofício entregue', `Em avaliação ${ex}`, 'Aceito pelo Executivo', 'Empenhado', 'Pago', 'Concluído'],
+      nota: `Não é emenda: é um pedido de apoio a programa ou obra do Executivo. Registre o ofício e quem acompanha ${ex}.` });
+  }
+  const BS_TIPOS_EMENDA = (() => {
+    const b = PM.id === 'federal' ? ['saude', 'especial', 'finalidade', 'bancada', 'comissao', 'pleito'] : ['impositiva', 'pleito'];
+    let troca = false; try { troca = !!sessionStorage.getItem('gm-perfil-troca'); } catch (e) {}
+    // na troca com dados de exemplo a carteira é refeita no perfil novo; fora disso, tipo gravado continua válido
+    if (!troca) for (const x of (D.carteira || [])) if (x && x.tipo && BS_FLUXOS[x.tipo] && !b.includes(x.tipo)) b.push(x.tipo);
+    return b;
+  })();
   const BS_IMPEDIMENTO = 'Impedimento técnico';
   const BS_ETAPAS_GENERICAS = ['Indicada', 'Plano de trabalho cadastrado', 'Plano aprovado', 'Empenhada', 'Paga', 'Em execução', 'Concluída', 'Impedimento técnico'];
   const BS_MAPA_ETAPAS = {
@@ -8186,6 +8415,8 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     comissao: { 'Indicada': 'Registrada em ata', 'Plano de trabalho cadastrado': 'Destino e projeto escolhidos', 'Plano aprovado': 'Proposta aceita pelo órgão', 'Paga': 'Em execução' },
     pleito: { 'Indicada': 'Ofício entregue', 'Plano de trabalho cadastrado': 'Em avaliação no ministério', 'Plano aprovado': 'Aceito pelo ministério', 'Empenhada': 'Empenhado', 'Paga': 'Pago', 'Em execução': 'Pago', 'Concluída': 'Concluído' }
   };
+  BS_MAPA_ETAPAS.impositiva = { 'Plano de trabalho cadastrado': BS_FLUXOS.impositiva.etapas[1], 'Plano aprovado': BS_FLUXOS.impositiva.etapas[1] };
+  if (PM.id !== 'federal') Object.assign(BS_MAPA_ETAPAS.pleito, { 'Plano de trabalho cadastrado': BS_FLUXOS.pleito.etapas[1], 'Plano aprovado': 'Aceito pelo Executivo' });
   // situações da CGU (emdSit) viram uma etapa genérica, que o mapa acima converte
   const BS_SIT_CGU = { 'Não empenhada': 'Indicada', 'Empenhada': 'Empenhada', 'Paga em parte': 'Empenhada', 'Paga': 'Paga' };
   const BS_AREAS_EMENDA = ['Agricultura', 'Assistência social', 'Ciência e tecnologia', 'Cultura', 'Defesa civil', 'Desenvolvimento regional', 'Direitos humanos', 'Educação', 'Esporte', 'Habitação', 'Infraestrutura urbana', 'Meio ambiente', 'Saneamento', 'Saúde', 'Segurança pública', 'Trabalho e renda', 'Transportes', 'Turismo', 'Outra'];
@@ -8194,7 +8425,9 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   const BS_RELACOES = ['Aliado', 'Neutro', 'Oposição', 'A conhecer'];
   const BS_FREQ = [['Mensal', 30], ['Trimestral', 90], ['Semestral', 180]];
   const BS_TIPO_DEMANDANTE = ['Prefeito(a)', 'Vereador(a)', 'Deputado(a)', 'Secretário(a)', 'Ministério ou órgão', 'Entidade', 'Cidadão(ã)', 'Partido', 'Outro'];
-  const BS_TIPO_DEMANDA = ['Emenda', 'Ofício a ministério', 'Audiência', 'Apoio a pleito', 'Informação', 'Agenda no estado', 'Proposição', 'Outro'];
+  const BS_TIPO_DEMANDA = { vereador: ['Emenda', 'Ofício à prefeitura', 'Audiência', 'Apoio a pleito', 'Informação', 'Agenda no bairro', 'Proposição', 'Outro'],
+    estadual: ['Emenda', 'Ofício a secretaria estadual', 'Audiência', 'Apoio a pleito', 'Informação', 'Agenda no interior', 'Proposição', 'Outro'],
+    federal: ['Emenda', 'Ofício a ministério', 'Audiência', 'Apoio a pleito', 'Informação', 'Agenda no estado', 'Proposição', 'Outro'] }[PM.id];
   const BS_CANAIS = ['Presencial', 'WhatsApp', 'E-mail', 'Telefone', 'Ofício', 'Evento', 'Redes sociais'];
   const BS_TIPOS_ANDAMENTO = ['Consulta a sistema ou site', 'Contato ou conversa', 'Reunião', 'Documento ou ofício', 'Pendência identificada', 'Decisão do parlamentar', 'Retorno ao demandante', 'Outro'];
   const BS_DESFECHOS = {
@@ -8209,7 +8442,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   // Eventos que o sistema grava sozinho na primeira carga, mais os de sessão. Conferido no Playwright em contexto limpo:
   // além da lista da arquitetura, aparecem 'Sessão iniciada' (v12, a cada carga) e os dois avisos de fila que a recepção simula.
   const BS_EVENTOS_PARTIDA = ['Carga inicial', 'Trilha iniciada', 'Migração de dados', 'Aviso de uso lido', 'Entrada com senha', 'Saída', 'Bloqueio por inatividade',
-    'Sessão iniciada', 'Aviso de fila enviado', 'Aviso exibido ao atendente'];
+    'Sessão iniciada', 'Aviso de fila enviado', 'Aviso exibido ao atendente', 'Perfil do mandato alterado'];
   const BS_CAMPOS_MASCARADOS = ['cpf', 'telefone', 'email', 'nascimento', 'endereco', 'relacao', 'nome', 'bairro'];
   const BS_MASC_PESSOA = ['nome', 'bairro'];          // só em registros de pessoa (contato, currículo)
   const BS_TIPOS_PESSOA = ['contato', 'curriculo'];
@@ -8789,7 +9022,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     carteira: [ID,
       { k: 'codigo', l: 'Código', t: 'text' },
       { k: 'numEmenda', l: 'Nº da emenda', t: 'text', apelidos: ['numero emenda', 'numero da emenda', 'nº da emenda', 'n da emenda', 'emenda'] },
-      { k: 'codCgu', l: 'Código na CGU', t: 'text' },
+      ...(PM.id === 'federal' ? [{ k: 'codCgu', l: 'Código na CGU', t: 'text' }] : []),
       { k: 'exercicio', l: 'Exercício', t: 'text' },
       { k: 'tipo', l: 'Tipo', t: 'select', o: BS_TIPOS_EMENDA, ler: x => (BS_FLUXOS[x.tipo] || {}).curto || x.tipo || '' },
       { k: 'autor', l: 'Autor', t: 'text', ler: x => x.autor || (!x.exemplo && titular() ? nomeP(titular()) : '') },
@@ -9160,7 +9393,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       create: x => { if (!x.numero) x.numero = bsProxReuniao(x.data); },
       fields: [
         { k: 'data', l: 'Data', t: 'date', req: 1 },
-        { k: 'comQuem', l: 'Com quem', req: 1, dica: 'Diga com quem foi a reunião. Ex.: Assessoria do Ministério da Saúde' },
+        { k: 'comQuem', l: 'Com quem', req: 1, dica: `Diga com quem foi a reunião. Ex.: Assessoria da ${PM.orgaos[0]}` },
         { k: 'tema', l: 'Tema', w: 1 },
         { k: 'resumo', l: 'Resumo', t: 'textarea', w: 1 },
         { k: 'responsavel', l: 'Responsável', t: 'member' },
@@ -9889,7 +10122,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   function refSeed() {
     if (BS_REF_SEED) return BS_REF_SEED;
     // só seed(): é pura (gerador local). seedExtra() não serve aqui, porque a recepção grava demandas no D vivo ao rodar.
-    try { const p = seed(); BS_REF_SEED = { dem: new Map((p.demandas || []).map(x => [x.id, x])), ant: new Map((p.demandasAntigas || []).map(x => [x.id, x])), v2: new Map((p.demandasV2 || []).map(x => [x.id, x])), novas: p.demandas || [], con: new Set((p.contatos || []).map(x => x.id)) }; }
+    try { const p = seed(); BS_REF_SEED = { dem: new Map((p.demandas || []).map(x => [x.id, x])), ant: new Map((p.demandasAntigas || []).map(x => [x.id, x])), v2: new Map((p.demandasV2 || []).map(x => [x.id, x])), v3: new Map((p.demandasV3 || []).map(x => [x.id, x])), novas: p.demandas || [], con: new Set((p.contatos || []).map(x => x.id)) }; }
     catch (e) { BS_REF_SEED = { dem: null, con: null }; }
     return BS_REF_SEED;
   }
@@ -9899,26 +10132,52 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     const contatosSeed = new Set([...(D.visitas || []).map(v => v.contato), ...(D.checkins || []).map(k => k.contato)].filter(Boolean));
     // datas e protocolo dependem do dia em que os exemplos foram gerados, e os órgãos mudaram de nome entre versões:
     // ficam fora da comparação (uma edição real nesses campos já aparece no registro)
-    const DATAS = new Set(['abertura', 'prazo', 'resolvidoEm', 'retornoEm', 'protocolo', 'orgao']);
+    const DATAS = new Set(['id', 'abertura', 'prazo', 'resolvidoEm', 'retornoEm', 'protocolo', 'orgao']);
     const igual = (o, d) => o && Object.keys(o).every(k => DATAS.has(k) || JSON.stringify(o[k]) === JSON.stringify(d[k]));
     const bate = M => (D.demandas || []).every(d => {
-      if (d.exemplo) return true;
-      const o = M && M.get(d.id);
+      if (d.exemplo || ligadosASeed.has(d.id)) return true;   // demanda aberta pela recepção de exemplo
+      // seedId: exemplo que ganhou outro número por colisão; sem ele (renovação de 19/12), vale o mesmo assunto
+      const o = M && (M.get(d.seedId || d.id) || [...M.values()].find(x => x.titulo === d.titulo));
       if (!o) return ligadosASeed.has(d.id);
       return igual(o, d);
     });
-    if (!bate(r.dem) && !(r.ant && r.ant.size && bate(r.ant)) && !(r.v2 && r.v2.size && bate(r.v2))) return false;
+    if (![r.dem, r.ant, r.v2, r.v3].some(M => M && M.size && bate(M))) return false;
     for (const c of D.contatos || []) if (!c.exemplo && !r.con.has(c.id) && !contatosSeed.has(c.id)) return false;
     return true;
   }
+  window.bsEstadoDeExemplo = () => bsEstadoDeExemplo();
   function bsEstadoDeExemplo() {
     const ok = e => BS_EVENTOS_PARTIDA.includes(e.tipo) || (e.dados && e.dados.exemplo === true);
-    return (D.registro || []).every(ok) && (D.trilha || []).every(ok) && semUsoNasTelasAntigas();
+    if (!(D.registro || []).every(ok) || !(D.trilha || []).every(ok)) return false;
+    // edição que não passou pela cadeia (bsToque grava upd com data e hora): já é uso real
+    const tocado = Object.keys(D).some(c => Array.isArray(D[c]) && c !== 'registro' && c !== 'trilha'
+      && D[c].some(x => x && typeof x === 'object' && !x.exemplo && /T\d/.test(String(x.upd || ''))));
+    return !tocado && semUsoNasTelasAntigas();
+  }
+  /* exemplos do bloco v21 escritos para gabinete federal: para vereador e deputado estadual, os nomes de órgãos,
+     sistemas e tipos de emenda passam para a esfera do cargo antes de o registro entrar na cadeia */
+  function bsAdaptarExemplo(coll, x) {
+    if (PM.id === 'federal' || !x || coll === 'municipios') return x;
+    const V = PM.id === 'vereador'
+      ? { aspar: 'Secretaria Municipal de Saúde (exemplo)', esfera: 'Município', saude: 'Secretaria Municipal de Saúde', educ: 'Secretaria Municipal de Educação', educPai: 'Prefeitura de Campo Sereno', sistema: 'sistema da prefeitura', email: 'saude.sms@', doOrgao: 'da secretaria', orgao: 'secretaria', doSigla: 'da SMS', sig: { MS: 'SMS', FNDE: 'SME' } }
+      : { aspar: 'Assessoria da Secretaria Estadual de Saúde (exemplo)', esfera: 'Governo do estado', saude: 'Secretaria Estadual de Saúde', educ: 'Secretaria Estadual de Educação', educPai: 'Governo do estado', sistema: 'sistema estadual de convênios', email: 'aspar.ses@', doOrgao: 'da secretaria estadual', orgao: 'secretaria estadual', doSigla: 'da SES', sig: { MS: 'SES', FNDE: 'SEDUC' } };
+    const T = [['Assessoria parlamentar do MS (exemplo)', V.aspar], ['Ministério ou órgão federal', V.esfera], ['Ministério da Saúde', V.saude], ['Fundo Nacional de Desenvolvimento da Educação', V.educ],
+      ['Ministério da Educação', V.educPai], ['InvestSUS', V.sistema], ['Transferegov', V.sistema], ['aspar.ms@', V.email], ['sistema do ministério', V.sistema], ['do ministério', V.doOrgao], ['ministério', V.orgao],
+      ['Registrada em ata', 'Indicada'], ['aprovada em ata da bancada', 'indicada pelo mandato'], ['do MS', V.doSigla], ['Assessoria parlamentar', 'Assessoria técnica']];
+    if (PM.id === 'vereador') T.unshift(['Prefeitura de Vale Serena (exemplo)', 'Prefeitura de Campo Sereno'], ['Prefeito de Vale Serena (exemplo)', 'Prefeito de Campo Sereno (exemplo)'], ['Vale Serena (exemplo)', 'Campo Sereno'],
+      ['Prefeitura de Vale Serena', 'Prefeitura de Campo Sereno'], ['Consórcio regional de saneamento (exemplo)', 'Serviço municipal de água e esgoto (exemplo)'], ['gabinete.valeserena@', 'gabinete.camposereno@']);
+    const tr = v => typeof v === 'string' ? T.reduce((a, [de, para]) => a.split(de).join(para), v) : Array.isArray(v) ? v.map(tr) : v && typeof v === 'object' ? (Object.keys(v).forEach(k => { v[k] = tr(v[k]); }), v) : v;
+    for (const k of Object.keys(x)) x[k] = (k === 'orgao' || k === 'sigla') && V.sig[x[k]] ? V.sig[x[k]] : tr(x[k]);
+    if (coll === 'carteira' && !BS_TIPOS_EMENDA.includes(x.tipo)) {
+      const et = BS_FLUXOS.impositiva.etapas, M = { 'Portaria de habilitação': et[1], 'Repasse das parcelas': 'Em execução' };
+      x.tipo = 'impositiva'; x.situacao = M[x.situacao] || (et.includes(x.situacao) || x.situacao === BS_IMPEDIMENTO ? x.situacao : et[1]); x.caixa = false;
+    }
+    return x;
   }
   function bsSemearExemplos(novas) {
     const nasc = new Set(novas || BS_NOVAS);
     const H = pd(hoje()), d = n => iso(addDays(H, n)), agora = agoraS(), uf = ufTitular();
-    const ev = (coll, x) => registrar('registro', 'Registro criado', bsRef(coll, x), { tipo: tipoDaColl(coll), exemplo: true });
+    const ev = (coll, x) => { bsAdaptarExemplo(coll, x); registrar('registro', 'Registro criado', bsRef(coll, x), { tipo: tipoDaColl(coll), exemplo: true }); };
     const base = x => Object.assign(x, { uid: bsUid(), exemplo: true, criadoPor: null, upd: agora });
     const auto = (data, tipo, texto) => ({ id: bsUid(), reg: agora, data, tipo, autor: null, texto, prox: '', auto: true });
     const man = (data, tipo, autor, texto, prox = '') => ({ id: bsUid(), reg: agora, data, tipo, autor, texto, prox, auto: false });
@@ -9930,7 +10189,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       ['sec', { nome: 'Secretária de Saúde (exemplo)', telefone: '(61) 90000-0001', email: 'saude.camposereno@exemplo.org', esfera: 'Município', cargo: 'Secretária municipal de Saúde', instituicao: 'Prefeitura de Campo Sereno', municipio: 'Campo Sereno', responsavel: 2, frequencia: 'Mensal', ultimoContato: d(-40), relacao: '' }],
       ['ms', { nome: 'Assessoria parlamentar do MS (exemplo)', telefone: '(61) 90000-0002', email: 'aspar.ms@exemplo.org', esfera: 'Ministério ou órgão federal', cargo: 'Assessoria parlamentar', instituicao: 'Ministério da Saúde', municipio: '', responsavel: 3, frequencia: 'Trimestral', ultimoContato: d(-20), relacao: '' }],
       ['pref', { nome: 'Prefeito de Vale Serena (exemplo)', telefone: '(61) 90000-0003', email: 'gabinete.valeserena@exemplo.org', esfera: 'Município', cargo: 'Prefeito', instituicao: 'Prefeitura de Vale Serena', municipio: 'Vale Serena (exemplo)', responsavel: 2, frequencia: 'Mensal', ultimoContato: d(-8), relacao: 'A conhecer' }]]) {
-      const x = base(Object.assign(cdef(), { nascimento: '', bairro: 'Centro', categoria: 'Servidor público', origem: 'Indicação', indicadoPor: null, etiquetas: [], criadoEm: d(-60), obs: '', orgaoId: null }, o, { id: nextId('contatos') }));
+      const x = base(Object.assign(cdef(), { nascimento: '', bairro: BN[0], categoria: 'Servidor público', origem: 'Indicação', indicadoPor: null, etiquetas: [], criadoEm: d(-60), obs: '', orgaoId: null }, o, { id: nextId('contatos') }));
       D.contatos.push(x); ev('contatos', x); C[chave] = x;
     }
     // órgãos
@@ -9950,7 +10209,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     // demandas
     const ddef = () => (SCHEMA.demanda.def ? SCHEMA.demanda.def() : {});
     const dem = (o, hist) => {
-      const x = base(Object.assign(ddef(), { bairro: 'Centro', orgao: 'Ministério das Cidades', resolvidoEm: null, solicitante: C.pref.id, quem: 'Prefeitura de Vale Serena (exemplo)', tipoDemandante: 'Prefeito(a)', tipoDemanda: 'Emenda', canal: 'Ofício', municipio: 'Vale Serena (exemplo)', vinculo: '', retorno: '', retornoEm: '', desfecho: '' }, o));
+      const x = base(Object.assign(ddef(), { bairro: BN[0], orgao: ORGAOS[1], resolvidoEm: null, solicitante: C.pref.id, quem: 'Prefeitura de Vale Serena (exemplo)', tipoDemandante: 'Prefeito(a)', tipoDemanda: 'Emenda', canal: 'Ofício', municipio: 'Vale Serena (exemplo)', vinculo: '', retorno: '', retornoEm: '', desfecho: '' }, o));
       x.id = nextId('demandas'); x.protocolo = bsProxProtocolo(x.abertura); x.hist = hist; x.criadoEm = x.abertura;
       D.demandas.push(x); ev('demandas', x); return x;
     };
@@ -9988,6 +10247,22 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     D.ajustes.exemplosV21 = agoraS();
   }
   function bsMigrar() {
+    // troca de perfil do mandato pedida na carga anterior com o sistema em estado de exemplo: os exemplos são refeitos
+    // para o novo cargo; registro e trilha continuam os mesmos (nada sai das cadeias), e a troca entra na trilha
+    let troca = null;
+    try { troca = JSON.parse(sessionStorage.getItem('gm-perfil-troca') || 'null'); sessionStorage.removeItem('gm-perfil-troca'); } catch (e) {}
+    if (troca && troca.para === PERFIL_ID && troca.exemplo) {
+      const ok = e => BS_EVENTOS_PARTIDA.includes(e.tipo) || (e.dados && e.dados.exemplo === true);
+      if ((D.registro || []).every(ok) && (D.trilha || []).every(ok)) {
+        const reg = D.registro, tri = D.trilha, meu = D.meuParl, cientes = D.ajustes && D.ajustes.cientes;
+        D = seed(); if (window.seedExtra) Object.assign(D, seedExtra());
+        D.registro = reg; D.trilha = tri; if (meu) D.meuParl = meu;
+        D.ajustes = Object.assign(bsAjustesPadrao(), { demandasV2: true, demandasDia: T0 }, cientes ? { cientes } : {});
+        BS_D = D;
+        registrar('trilha', 'Perfil do mandato alterado', { nome: PM.rotulo }, { de: troca.de, para: PERFIL_ID, exemplo: true, dadosDeExemploRefeitos: true });
+        tirarFoto();   // troca de exemplos feita de propósito: a rede de proteção não deve repor os do cargo anterior
+      }
+    }
     let mud = false, trocadas = 0, renovadas = 0; const novo = [];
     for (const c of BS_NOVAS) if (!Array.isArray(D[c])) { D[c] = []; mud = true; novo.push(c); }
     if (!D.ajustes || typeof D.ajustes !== 'object') { D.ajustes = bsAjustesPadrao(); mud = true; }
@@ -10024,14 +10299,14 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       // para não envelhecerem até ficarem todas vencidas. Com qualquer uso real, nada é trocado.
       const r = refSeed(), lig = new Set([...(D.visitas || []).map(v => v.demanda), ...(D.checkins || []).map(k => k.demanda)].filter(Boolean));
       const fixas = (D.demandas || []).filter(d => !d.exemplo && !lig.has(d.id));
-      const conhecida = d => (r.dem && r.dem.has(d.id)) || (r.ant && r.ant.has(d.id)) || (r.v2 && r.v2.has(d.id));
+      const conhecida = d => [r.dem, r.ant, r.v2, r.v3].some(M => M && (M.has(d.seedId || d.id) || [...M.values()].some(x => x.titulo === d.titulo)));
       if (r.novas && r.novas.length && fixas.length && bsEstadoDeExemplo() && fixas.every(conhecida)) {
         const fora = new Set(fixas.map(d => d.id)), usados = new Set((D.demandas || []).filter(d => !fora.has(d.id)).map(d => d.id));
         // número já ocupado (demanda da recepção ou exemplo do v21): a de exemplo ganha o próximo número livre
         let prox = Math.max(0, ...(D.demandas || []).map(d => d.id), ...r.novas.map(d => d.id));
         const novas = r.novas.map(d => {
           const x = Object.assign(JSON.parse(JSON.stringify(d)), { uid: bsUid(), upd: '' });
-          if (usados.has(x.id)) { x.id = ++prox; x.protocolo = `DEM-${String(x.abertura).slice(0, 4)}-${pad(x.id).padStart(4, '0')}`; }
+          if (usados.has(x.id)) { x.seedId = x.id; x.id = ++prox; x.protocolo = `DEM-${String(x.abertura).slice(0, 4)}-${pad(x.id).padStart(4, '0')}`; }
           return x;
         });
         const antes = JSON.stringify(fixas.map(d => [d.id, d.titulo, d.status, d.prazo]));
@@ -10487,12 +10762,12 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       <div><p class="l">Pago</p><p class="v">${brl(tot.pago || 0)}</p></div>
       <div><p class="l">A pagar</p><p class="v">${brl(tot.ap || 0)}</p></div>
     </section>
-    <p class="note">Nas emendas ligadas ao Portal da Transparência, empenhado e pago vêm da CGU${EMD === null && A.some(x => x.codCgu) ? ' (carregando)' : ''}. Nas outras, vêm dos empenhos e pagamentos lançados ou do valor digitado. Emendas canceladas ou remanejadas ficam fora dos totais.</p>`;
+    <p class="note">${PM.id === 'federal' || A.some(x => x.codCgu) ? `Nas emendas ligadas ao Portal da Transparência, empenhado e pago vêm da CGU${EMD === null && A.some(x => x.codCgu) ? ' (carregando)' : ''}. Nas outras, vêm dos empenhos e pagamentos lançados ou do valor digitado.` : 'Empenhado e pago vêm dos empenhos e pagamentos lançados ou do valor digitado.'} Emendas canceladas ou remanejadas ficam fora dos totais.</p>`;
     if (!V.length && !(D.carteira || []).length) {
       return `<div class="wrap cart-wrap">${head('Carteira de emendas', 'Do recurso indicado à obra entregue.')}
         <section class="panel"><div class="panel-b cart-vazio">
           <h2>A carteira está vazia</h2>
-          <p class="note">Aqui o gabinete acompanha cada emenda: etapa, empenhos, pagamentos, obra e o que cobrar de quem. Cadastre uma emenda nova ou abra uma emenda em <a href="#emendas">Emendas do mandato</a> e use "Acompanhar na carteira".</p>
+          <p class="note">Aqui o gabinete acompanha cada emenda: etapa, empenhos, pagamentos, obra e o que cobrar de quem. Cadastre uma emenda nova${PM.id === 'federal' ? ' ou abra uma emenda em <a href="#emendas">Emendas do mandato</a> e use "Acompanhar na carteira"' : ''}.</p>
           ${ed ? newBtn('cart', 'Nova emenda') : ''}
         </div></section></div>`;
     }
@@ -11882,7 +12157,7 @@ body[data-theme="industrial"] .rd-calc .l,body[data-theme="industrial"] .rd-chec
              ${/senad/i.test(tse.cargo || '') ? '<p class="note">No Senado em 2026 cada eleitor votou em dois nomes; as fatias dos candidatos somam 200%.</p>' : ''}
              ${podeEd() && !votosIguais ? `<button type="button" class="btn sm" data-act="rd-mun-tse" data-id="${m.id}">Usar os votos do TSE</button>` : votosIguais ? '<p class="note">Os votos do cadastro já são os do TSE.</p>' : ''}`
           : '<p class="note">Sem votos embutidos para este município. Votos do TSE embutidos só para Senado 2026 em RS, PR e MA. Para outros casos, informe os votos à mão.</p>'}</div>
-        <div class="sect"><h3>Emendas reais pagas no município</h3>${typeof EMD === 'undefined' || EMD === null
+        <div class="sect"${PM.id !== 'federal' ? ' hidden' : ''}><h3>Emendas reais pagas no município</h3>${typeof EMD === 'undefined' || EMD === null
           ? '<p class="note">Carregando os dados do Portal da Transparência…</p>'
           : EMD.erro ? '<p class="note">Os dados da CGU não puderam ser lidos neste navegador.</p>'
           : reais.length ? `<p class="note">${fN(pg.n)} ${pg.n === 1 ? 'emenda' : 'emendas'} do titular com destino a ${esc(m.nome)}: empenhado ${brl(pg.emp)}, pago ${brl(pg.pago)}.</p>
@@ -12162,12 +12437,12 @@ body[data-theme="industrial"] .rd-calc .l,body[data-theme="industrial"] .rd-chec
           { k: 'ind', l: 'Indicado', cls: 'r', v: m => `<span class="num rd-nw">${curtoOuTraco(c(m.id).ind)}</span>`, ord: m => c(m.id).ind || 0 },
           { k: 'pg', l: 'Pago', cls: 'r', v: m => `<span class="num rd-nw">${curtoOuTraco(c(m.id).pg)}</span>${c(m.id).pct !== '' ? `<div class="s">${pctOuTraco(c(m.id).pct)} do indicado</div>` : ''}`, ord: m => c(m.id).pg || 0 },
           { k: 'porvoto', l: 'Por voto', cls: 'r', v: m => `<span class="num rd-nw">${porVoto(c(m.id).porvoto)}</span>`, ord: m => c(m.id).porvoto === '' || !isFinite(c(m.id).porvoto) ? '' : c(m.id).porvoto },
-          { k: 'cgu', l: 'Pago (CGU)', cls: 'r', v: m => { const g = cg(m); return `<span class="num rd-nw">${g.pago ? curtoOuTraco(g.pago) : '—'}</span>`; }, ord: m => cg(m).pago || 0 },
+          ...(PM.id !== 'federal' ? [] : [{ k: 'cgu', l: 'Pago (CGU)', cls: 'r', v: m => { const g = cg(m); return `<span class="num rd-nw">${g.pago ? curtoOuTraco(g.pago) : '—'}</span>`; }, ord: m => cg(m).pago || 0 }]),
           { k: 'ultimaVisita', l: 'Última visita', v: m => `<span class="num">${fD(m.ultimaVisita)}</span>`, ord: m => m.ultimaVisita || '' }
         ]
       })}
       </div></section>
-      <p class="note">Votos do TSE embutidos só para Senado 2026 em RS, PR e MA. Para outros casos, informe os votos à mão. "Pago (CGU)" soma as emendas reais do titular com destino ao município, pelo Portal da Transparência.</p>
+      <p class="note">Votos do TSE embutidos só para Senado 2026 em RS, PR e MA. Para outros casos, informe os votos à mão.${PM.id === 'federal' ? ' "Pago (CGU)" soma as emendas reais do titular com destino ao município, pelo Portal da Transparência.' : ''}</p>
     </div>`;
   };
 
@@ -12621,9 +12896,9 @@ body[data-theme="industrial"] .rd-calc .l,body[data-theme="industrial"] .rd-chec
       ['Backup e importação', 'Qual a diferença entre juntar e substituir?', 'Juntar traz do arquivo o que é novo e atualiza o que mudou, pela versão mais recente de cada registro. Substituir deixa a base igual ao arquivo: o que não está nele fica cancelado, não apagado. Substituir pede justificativa e baixa um backup antes.'],
       ['Backup e importação', 'Posso editar no Excel e importar de volta?', 'Pode. Exporte para Excel, altere as linhas e importe. Não mexa na coluna "ID (não alterar)": é ela que diz qual registro cada linha atualiza. Linha sem ID entra como registro novo.'],
       ['Backup e importação', 'Como juntar o trabalho de várias pessoas?', 'Cada pessoa baixa o backup do próprio navegador. Quem consolida importa os arquivos um a um com a opção Juntar. Quando o mesmo registro foi alterado em dois lugares, fica a alteração mais recente.'],
-      ['Carteira de emendas', 'Por que cada tipo de emenda tem etapas diferentes?', 'Saúde fundo a fundo, transferência especial, finalidade definida, bancada, comissão e pleito extra seguem caminhos diferentes no governo. O quadro mostra as etapas do tipo escolhido, na ordem em que acontecem.'],
+      ['Carteira de emendas', 'Por que cada tipo de emenda tem etapas diferentes?', PM.id === 'federal' ? 'Saúde fundo a fundo, transferência especial, finalidade definida, bancada, comissão e pleito extra seguem caminhos diferentes no governo. O quadro mostra as etapas do tipo escolhido, na ordem em que acontecem.' : `A ${PM.id === 'vereador' ? 'emenda impositiva municipal' : 'emenda individual à LOA estadual'} e o pleito ao Executivo seguem caminhos diferentes: a primeira tem execução obrigatória pelo orçamento, o segundo depende de negociação. O quadro mostra as etapas do tipo escolhido, na ordem em que acontecem.`],
       ['Carteira de emendas', 'O que é a etapa final e o impedimento técnico?', 'A etapa final é a última do fluxo: a emenda está concluída e sai das cobranças. Impedimento técnico vale para qualquer tipo e indica que a execução travou por um problema que precisa de solução.'],
-      ['Carteira de emendas', 'Como ligo uma emenda da carteira à emenda real da CGU?', 'Na ficha da emenda real, em Emendas do mandato, use "Acompanhar na carteira". O sistema cria o acompanhamento vazio, já ligado. A partir daí, empenhado e pago vêm do Portal da Transparência.'],
+      ...(PM.id !== 'federal' ? [] : [['Carteira de emendas', 'Como ligo uma emenda da carteira à emenda real da CGU?', 'Na ficha da emenda real, em Emendas do mandato, use "Acompanhar na carteira". O sistema cria o acompanhamento vazio, já ligado. A partir daí, empenhado e pago vêm do Portal da Transparência.']]),
       ['Carteira de emendas', 'Como registro empenhos e pagamentos?', 'Na ficha da emenda (depois de salva), use os quadros de empenhos e pagamentos. Cada linha leva número do documento, data e valor. A partir do primeiro lançamento, empenhado e pago passam a ser a soma das linhas.'],
       ['Carteira de emendas', 'Posso colar várias notas de uma vez?', 'Pode. Copie as linhas da planilha ou do sistema do governo e cole no campo de lançamentos. O sistema lê número, data e valor e avisa quais linhas não conseguiu entender.'],
       ['Carteira de emendas', 'Lancei um valor errado. Como corrijo?', 'Use o estorno no lançamento, com uma justificativa. O lançamento continua no histórico, marcado como estornado, e sai da soma.'],
@@ -12658,7 +12933,7 @@ body[data-theme="industrial"] .rd-calc .l,body[data-theme="industrial"] .rd-chec
 
   /* ---------- Novidades ---------- */
   NOVIDADES.unshift(
-    { d: '2026-12-18', cat: 'Mandato', t: 'Carteira de emendas', x: 'Acompanhe cada emenda pelas etapas do seu tipo, com empenhos, pagamentos, obra e vigência. Uma emenda real da CGU pode ser ligada à carteira.' },
+    { d: '2026-12-18', cat: 'Mandato', t: 'Carteira de emendas', x: 'Acompanhe cada emenda pelas etapas do seu tipo, com empenhos, pagamentos, obra e vigência.' + (PM.id === 'federal' ? ' Uma emenda real da CGU pode ser ligada à carteira.' : '') },
     { d: '2026-12-18', cat: 'Mandato', t: 'Demandas com desfecho e histórico', x: 'Feche como atendida, negada ou encerrada, registre a resposta e anote cada andamento na ficha.' },
     { d: '2026-12-18', cat: 'Mandato', t: 'Pendências', x: 'Uma página com prazos, emendas paradas, restos a pagar e encaminhamentos. O Painel ganhou um resumo das cobranças em aberto.' },
     { d: '2026-12-18', cat: 'Relacionamento', t: 'Área Articulação', x: 'Contatos institucionais com frequência de contato, reuniões com encaminhamentos, órgãos e municípios.' },
@@ -15151,4 +15426,97 @@ entrar();
   body[data-theme="operacional"][data-layout="lateral"] .nav a.area{padding:5px 2px 4px;gap:2px;font-size:10px}
 }
 </style>
+<style id="perfil-mandato">
+.perfil-sw{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 6px 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:13px;color:var(--muted);white-space:nowrap}
+.perfil-sw select{border:0;background:transparent;color:var(--fg);font:inherit;font-weight:600;padding:0 2px;cursor:pointer}
+.perfil-sw select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.perfil-opcoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media (max-width:1680px){.perfil-sw .pre{display:none}}
+@media (max-width:760px){.perfil-sw{display:none}}
+</style>
+<script id="perfil-ui">
+/* perfil do mandato: troca, seletor no topo, painel em Configurações › Gabinete e vocabulário de tela */
+function trocarPerfil(id) {
+  if (!PERFIS_MANDATO[id] || id === PERFIL_ID) return;
+  let exemplo = false;
+  try { exemplo = typeof window.bsEstadoDeExemplo === 'function' && !!window.bsEstadoDeExemplo(); } catch (e) {}
+  if (!exemplo && typeof ehAdmin === 'function' && !ehAdmin()) {
+    toast('Só o perfil Administrador muda o tipo de mandato.');
+    const sel = document.getElementById('perfil-sel'); if (sel) sel.value = PERFIL_ID;
+    return;
+  }
+  try { localStorage.setItem(PERFIL_KEY, id); } catch (e) {}
+  if (exemplo) { try { sessionStorage.setItem('gm-perfil-troca', JSON.stringify({ de: PERFIL_ID, para: id, exemplo: true })); } catch (e) {} }
+  else { registrar('trilha', 'Perfil do mandato alterado', { nome: PERFIS_MANDATO[id].rotulo }, { de: PERFIL_ID, para: id, dadosMantidos: true }); save(); }
+  location.reload();
+}
+function perfilPainel(p) {
+  const sug = perfilDoCargo(p && p.cargo);
+  const bt = x => `<button type="button" class="btn ${x.id === PERFIL_ID ? 'primary' : ''}" data-act="perfil" data-k="${x.id}" aria-pressed="${x.id === PERFIL_ID}">${esc(x.rotulo)}</button>`;
+  let exemplo = false; try { exemplo = typeof window.bsEstadoDeExemplo === 'function' && !!window.bsEstadoDeExemplo(); } catch (e) {}
+  return `<section class="panel"><div class="panel-h"><h2>Tipo de mandato</h2><span class="meta">${esc(PM.casa)}</span></div><div class="panel-b">
+    <p class="note">Define o vocabulário (bairro ou município), os órgãos, os temas das demandas, os tipos de proposição e de emenda e os exemplos. ${exemplo ? 'Como o sistema ainda tem só dados de exemplo, a troca refaz os exemplos para o novo cargo.' : 'Como o sistema já tem uso real, a troca muda os rótulos e as listas, e os registros continuam como estão.'} A troca fica na trilha.</p>
+    <div class="perfil-opcoes" role="group" aria-label="Tipo de mandato">${Object.values(PERFIS_MANDATO).map(bt).join('')}</div>
+    ${sug && sug !== PERFIL_ID ? `<p class="callout" style="margin-top:12px">O titular escolhido abaixo é ${esc(String(p.cargo).toLowerCase())}. <button type="button" class="linkbtn" data-act="perfil" data-k="${sug}">Usar o perfil ${esc(PERFIS_MANDATO[sug].rotulo)}</button></p>` : ''}
+  </div></section>`;
+}
+(() => {
+  const ident = document.getElementById('perfil-ident');
+  if (ident) ident.innerHTML = `<strong>${esc(PM.ident)}</strong><br>${esc(PM.casa)} · Legislatura ${esc(PM.legislatura)}`;
+  const msel = document.querySelector('.msel');
+  const opts = Object.values(PERFIS_MANDATO).map(x => `<option value="${x.id}" ${x.id === PERFIL_ID ? 'selected' : ''}>${esc(x.curto)}</option>`).join('');
+  if (msel && !document.getElementById('perfil-sel'))
+    msel.insertAdjacentHTML('beforebegin', `<label class="perfil-sw" title="Tipo de mandato do gabinete"><span class="pre">Mandato</span><select id="perfil-sel" aria-label="Tipo de mandato">${opts}</select></label>`);
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'perfil-sel') trocarPerfil(e.target.value); });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act="perfil"]'); if (b) { e.preventDefault(); e.stopPropagation(); trocarPerfil(b.dataset.k); } }, true);
+
+  // vocabulário de tela (deputados: município no lugar de bairro). Não mexe em campos de texto, em telas de dados
+  // reais (parlamentares, ficha, Meu parlamentar, Senado 2026, emendas federais, gabinete) nem no valor de opções.
+  if (!VOCAB_RE) return;
+  const REAIS = new Set(['parlamentares', 'ficha', 'federal', 'senado-2026', 'orcamento-federal', 'gabinete']);
+  const TEM = new RegExp(VOCAB_RE.source);
+  const ATTRS = ['placeholder', 'aria-label', 'title'];
+  const SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|CODE|PRE|NOSCRIPT)$/;
+  const rota = () => (location.hash || '').slice(1).split(/[/?&]/)[0];
+  const real = el => REAIS.has(rota()) && el.closest && el.closest('#view');
+  const TEM_ROT = VOCAB_RE_ROT ? new RegExp(VOCAB_RE_ROT.source) : null;
+  const ROTULO = 'label,th,h1,h2,h3,h4,h5,h6,button,legend,summary,nav,.side,.panel-h,.l,.kpi-l,.hint,.empty,.note,dt,.tab,.seg,.chip,.msel,option[value=""]';
+  const fixText = n => {
+    const el = n.parentNode; if (!el || SKIP.test(el.nodeName) || el.isContentEditable || real(el)) return;
+    const v = n.nodeValue, t = v.trim();
+    if (!vocabTudo()) {
+      // uso real: nada de trocar nomes de lugares ou órgãos digitados; só a palavra do rótulo da tela
+      if (!TEM_ROT || !TEM_ROT.test(v) || !(el.closest && el.closest(ROTULO))) return;
+      if (el.nodeName === 'OPTION' && !el.hasAttribute('value')) el.setAttribute('value', el.textContent);
+      n.nodeValue = v.replace(VOCAB_RE_ROT, m => VOCAB_MAP.get(m)); return;
+    }
+    const exato = PM.vocabExato[t] && !(el.closest && el.closest('#drawer'));
+    if (!exato && !TEM.test(v)) return;
+    if (el.nodeName === 'OPTION' && !el.hasAttribute('value')) el.setAttribute('value', el.textContent);
+    n.nodeValue = exato ? v.replace(t, PM.vocabExato[t]) : v.replace(VOCAB_RE, m => VOCAB_MAP.get(m));
+  };
+  const fixEl = el => {
+    if (!el.getAttribute || real(el)) return;
+    const tudo = vocabTudo(), R = tudo ? VOCAB_RE : VOCAB_RE_ROT, Tm = tudo ? TEM : TEM_ROT;
+    if (!R) return;
+    for (const a of ATTRS) { const v = el.getAttribute(a); if (v && Tm.test(v)) el.setAttribute(a, v.replace(R, m => VOCAB_MAP.get(m))); }
+  };
+  const walk = root => {
+    if (root.nodeType === 3) return fixText(root);
+    if (root.nodeType !== 1 || SKIP.test(root.nodeName)) return;
+    fixEl(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    let n; while ((n = w.nextNode())) { if (n.nodeType === 3) fixText(n); else fixEl(n); }
+  };
+  new MutationObserver(ms => {
+    for (const m of ms) {
+      if (m.type === 'characterData') fixText(m.target);
+      else if (m.type === 'attributes') fixEl(m.target);
+      else m.addedNodes.forEach(walk);
+    }
+  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  walk(document.body);
+  document.title = vocabTxt(document.title, true);
+})();
+</script>
 </body></html>
