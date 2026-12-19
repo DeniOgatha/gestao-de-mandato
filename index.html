@@ -1059,7 +1059,20 @@ const PERFIS_MANDATO = {
     elei: { anos: ['2022', '2018'], prop: 'Deputado federal', maj: 'Senador' } }
 };
 const PERFIL_KEY = 'gm-perfil' + (typeof AMBIENTE !== 'undefined' && AMBIENTE.k !== 'producao' ? '-' + AMBIENTE.k : '');
-const PERFIL_ID = (() => { try { const v = localStorage.getItem(PERFIL_KEY); if (PERFIS_MANDATO[v]) return v; } catch (e) {} return 'federal'; })();
+const PERFIL_ID = (() => {
+  try {
+    const v = localStorage.getItem(PERFIL_KEY); if (PERFIS_MANDATO[v]) return v;
+    // navegador já em uso real (eventos que não são de partida nem de exemplo) e sem perfil escolhido: os dados nasceram
+    // no modelo municipal, então começa como vereador e grava a escolha; sem dados ou só com exemplos, deputado federal
+    const amb = typeof AMBIENTE !== 'undefined' ? AMBIENTE.k : 'producao';
+    const o = JSON.parse(localStorage.getItem('gestao-mandato-demo-v1' + (amb === 'producao' ? '' : '-' + amb)) || 'null');
+    const P = ['Carga inicial', 'Trilha iniciada', 'Migração de dados', 'Aviso de uso lido', 'Entrada com senha', 'Saída', 'Bloqueio por inatividade',
+      'Sessão iniciada', 'Aviso de fila enviado', 'Aviso exibido ao atendente', 'Perfil do mandato alterado'];
+    const uso = e => e && !P.includes(e.tipo) && !(e.dados && e.dados.exemplo === true);
+    if (o && ((o.registro || []).some(uso) || (o.trilha || []).some(uso))) { localStorage.setItem(PERFIL_KEY, 'vereador'); return 'vereador'; }
+  } catch (e) {}
+  return 'federal';
+})();
 const PM = PERFIS_MANDATO[PERFIL_ID];
 PM.gabinete = `Gabinete da ${PM.cargo.split(' ')[0]} Marta Lacerda`;
 PM.ident = `${PM.titulo} Marta Lacerda`;
@@ -1076,9 +1089,24 @@ PM.vocab = PM.base === 'municipio' ? [
   ['Alto da Serra', MUN_BASE[8]], ['Distrito Industrial', MUN_BASE[9]], ['Recanto Verde', MUN_BASE[10]], ['Conjunto Esperança', MUN_BASE[11]]
 ] : [];
 PM.vocabExato = PM.base === 'municipio' ? { 'Centro': MUN_BASE[0], 'Boa Vista': MUN_BASE[3], 'São José': MUN_BASE[4] } : {};
-const VOCAB_RE = PM.vocab.length ? new RegExp(PM.vocab.map(([a]) => a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
+const vocabRe = L => L.length ? new RegExp(L.map(([a]) => a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
+const VOCAB_ROTULOS = new Set(['bairros de Campo Sereno', 'bairro de Campo Sereno', 'Câmara Municipal de Campo Sereno', 'Câmara de Campo Sereno',
+  'Vereadora', 'vereadora', 'Ver. Marta', 'Bairros', 'bairros', 'Bairro', 'bairro']);
+PM.vocabRot = PM.vocab.filter(([a]) => VOCAB_ROTULOS.has(a));
+const VOCAB_RE = vocabRe(PM.vocab), VOCAB_RE_ROT = vocabRe(PM.vocabRot);
 const VOCAB_MAP = new Map(PM.vocab);
-function vocabTxt(s) { s = String(s ?? ''); if (!VOCAB_RE) return s; const t = s.trim(); if (PM.vocabExato[t]) return s.replace(t, PM.vocabExato[t]); return s.replace(VOCAB_RE, m => VOCAB_MAP.get(m)); }
+// dados ainda de exemplo? (calculado pelo bloco de auditoria; guardado por 1 s para não varrer tudo a cada nó da tela)
+let vocabCache = { t: 0, v: true };
+function vocabTudo() {
+  const n = Date.now();
+  if (n - vocabCache.t > 1000) { let v = true; try { if (typeof window.bsEstadoDeExemplo === 'function') v = !!window.bsEstadoDeExemplo(); } catch (e) {} vocabCache = { t: n, v }; }
+  return vocabCache.v;
+}
+function vocabTxt(s, soRotulo) {
+  s = String(s ?? ''); if (!VOCAB_RE) return s;
+  if (soRotulo || !vocabTudo()) return VOCAB_RE_ROT ? s.replace(VOCAB_RE_ROT, m => VOCAB_MAP.get(m)) : s;
+  const t = s.trim(); if (PM.vocabExato[t]) return s.replace(t, PM.vocabExato[t]); return s.replace(VOCAB_RE, m => VOCAB_MAP.get(m));
+}
 
 /* ============ vocabulário do domínio ============ */
 const BAIRROS = [
@@ -1995,7 +2023,12 @@ const SCHEMA = {
 function field(f, v) {
   const id = 'fld-' + f.k, req = f.req ? ' required' : '';
   const lab = `<label for="${id}">${esc(f.l)}${f.req ? ' *' : ''}</label>`;
-  const options = (list, sel) => list.map(o => { const [ov, ol] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(ov)}" ${String(sel) === String(ov) ? 'selected' : ''}>${esc(ol)}</option>`; }).join('');
+  const options = (list, sel) => {
+    const tem = sel != null && sel !== '' && list.some(o => String(Array.isArray(o) ? o[0] : o) === String(sel));
+    // valor gravado que não está na lista do perfil atual (ex.: bairro antigo, órgão de outra esfera): continua selecionado
+    const extra = sel != null && sel !== '' && !tem ? `<option value="${esc(sel)}" selected>${esc(sel)}</option>` : '';
+    return extra + list.map(o => { const [ov, ol] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(ov)}" ${String(sel) === String(ov) ? 'selected' : ''}>${esc(ol)}</option>`; }).join('');
+  };
   let c;
   switch (f.t) {
     case 'select': c = `<select id="${id}" name="${f.k}"${req}>${options(f.o(), v)}</select>`; break;
@@ -3838,7 +3871,7 @@ Object.assign(CLS, { 'Chegou': 'warn', 'Na fila': 'info', 'Em atendimento': 'acc
 const CK_URL = 'https://deniogatha.github.io/gestao-de-mandato/#checkin';
 const ckUrl = () => /github\.io$/.test(location.hostname) ? location.href.split('#')[0] + '#checkin' : CK_URL;
 const RECEPCIONISTA = 2;
-const MSG_VISITA = 'Olá, {nome}! Agradecemos a sua visita ao gabinete hoje. O registro do seu atendimento com {atendente} tem o número {protocolo}. Se precisar, é só responder por aqui. Gabinete da vereadora Marta Lacerda.';
+const MSG_VISITA = 'Olá, {nome}! Agradecemos a sua visita ao gabinete hoje. O registro do seu atendimento com {atendente} tem o número {protocolo}. Se precisar, é só responder por aqui. ' + PM.gabinete + '.';
 const hoje = () => iso(new Date());
 const agora = () => { const d = new Date(); return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const minEntre = (a, b) => a && b ? Math.max(0, Math.round((new Date(b) - new Date(a)) / 6e4)) : 0;
@@ -3926,7 +3959,7 @@ async function baixar(nome, blob, okMsg) {
 }
 
 /* ---------- registro da visita em PDF ---------- */
-const pdfTxt = s => vocabTxt(s).replace(/[—–]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...');
+const pdfTxt = s => (vocabTudo() ? vocabTxt(s) : String(s ?? '')).replace(/[—–]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...');
 async function pdfVisita(vid) {
   const v = byId('visitas', vid), k = D.checkins.find(x => x.id === v.checkin) || {}, c = byId('contatos', v.contato) || {};
   let jsPDF; try { jsPDF = await jsPDFLib(); } catch (e) { toast('Sem conexão para gerar o PDF. Tente de novo em instantes.'); return; }
@@ -3958,7 +3991,7 @@ async function pdfVisita(vid) {
   doc.setFillColor(...ACC); doc.rect(M, 16, 9, 9, 'F');
   doc.setFillColor(255, 255, 255); doc.triangle(M + 1.8, 19.6, M + 4.5, 17.8, M + 7.2, 19.6, 'F');
   [2.4, 4.1, 5.8].forEach(x => doc.rect(M + x, 20.2, .8, 3.4, 'F'));
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(10); col(INK); doc.text('Gabinete da Vereadora Marta Lacerda', M + 12, 19.6);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(10); col(INK); doc.text(pdfTxt(PM.gabinete), M + 12, 19.6);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); col(MUT); doc.text(pdfTxt(`${PM.casa} · Legislatura ${PM.legislatura}`), M + 12, 24.2);
   doc.setFont('courier', 'bold'); doc.setFontSize(11); col(ACC); doc.text(v.protocolo || `VISITA ${v.id}`, W - M, 19.6, { align: 'right' });
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8); col(MUT); doc.text('Registro de visita', W - M, 24.2, { align: 'right' });
@@ -4003,7 +4036,7 @@ async function pdfCartaz() {
   const q = qrcode(0, 'M'); q.addData(ckUrl()); q.make();
   const doc = new jsPDF({ unit: 'mm', format: 'a4' }), W = 210, n = q.getModuleCount(), S = 110, cell = S / n, x0 = (W - S) / 2, y0 = 96;
   doc.setFillColor(22, 87, 63); doc.rect(0, 0, W, 10, 'F');
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(86, 101, 94); doc.text('Gabinete da Vereadora Marta Lacerda', W / 2, 34, { align: 'center' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(86, 101, 94); doc.text(pdfTxt(PM.gabinete), W / 2, 34, { align: 'center' });
   doc.setFont('helvetica', 'bold'); doc.setFontSize(34); doc.setTextColor(23, 33, 28); doc.text(pdfTxt('Chegou? Faça seu check-in'), W / 2, 56, { align: 'center' });
   doc.setFont('helvetica', 'normal'); doc.setFontSize(14); doc.setTextColor(86, 101, 94);
   doc.text(pdfTxt('Aponte a câmera do celular para o código, preencha seus dados'), W / 2, 72, { align: 'center' });
@@ -4023,7 +4056,7 @@ async function pdfCartaz() {
 async function openQR() {
   openDrawer(`<div class="dwrap"><div class="dh"><div><p class="eyebrow">Recepção</p><h2>QR code do check-in</h2></div><button type="button" class="icon-btn" data-act="drawer-close" aria-label="Fechar">×</button></div>
   <div class="db">
-    <div class="ck-poster"><span class="ck-pk">Gabinete da Vereadora Marta Lacerda</span><b>Chegou? Faça seu check-in</b><div class="ck-qr" id="ck-qr"><span class="note">Gerando código…</span></div><span class="ck-pk">Aponte a câmera do celular</span></div>
+    <div class="ck-poster"><span class="ck-pk">${esc(PM.gabinete)}</span><b>Chegou? Faça seu check-in</b><div class="ck-qr" id="ck-qr"><span class="note">Gerando código…</span></div><span class="ck-pk">Aponte a câmera do celular</span></div>
     <div class="linkline"><code>${esc(ckUrl())}</code><button type="button" class="btn sm" data-act="copy" data-text="${esc(ckUrl())}">Copiar link</button></div>
     <div class="ph-act"><button type="button" class="btn primary" data-act="ck-cartaz">Baixar cartaz para imprimir (PDF)</button><a class="btn" href="#checkin">Abrir check-in neste aparelho</a></div>
     <div class="sect"><h3>Como fica na versão final</h3><p class="note" style="max-width:60ch">O visitante lê o código, preenche o formulário no próprio celular e entra na fila desta tela na hora. Neste protótipo não há servidor: o check-in fica salvo no aparelho em que foi feito. Para demonstrar, use “Abrir check-in neste aparelho” ou deixe o formulário aberto em outra aba do mesmo navegador; a fila se atualiza sozinha.</p></div>
@@ -4543,7 +4576,7 @@ const cpfFicticio = R => { const d9 = Array.from({ length: 9 }, () => Math.floor
 
 /* ---------- histórico de exemplo: 90 dias de recepção ---------- */
 const SAIDA_MOT = ['Desistiu de esperar', 'Precisou ir embora', 'Voltará outro dia', 'Resolvido por outro canal'];
-const MSG_RETORNO = 'Olá, {nome}! Vimos que você esteve no gabinete em {data} e não conseguiu ser atendido. Quer marcar um horário? É só responder por aqui. Gabinete da vereadora Marta Lacerda.';
+const MSG_RETORNO = 'Olá, {nome}! Vimos que você esteve no gabinete em {data} e não conseguiu ser atendido. Quer marcar um horário? É só responder por aqui. ' + PM.gabinete + '.';
 function seedPresenca(ext) {
   const R = rng(4417), pick = a => a[Math.floor(R() * a.length)], int = (a, b) => a + Math.floor(R() * (b - a + 1));
   const wpick = (a, w) => { let s = w.reduce((x, y) => x + y), r = R() * s; for (let i = 0; i < a.length; i++) { r -= w[i]; if (r < 0) return a[i]; } return a[0]; };
@@ -4863,7 +4896,7 @@ async function prGerar() {
 function pdfTopo(doc, W, titulo, sub) {
   const M = 14;
   doc.setFillColor(22, 87, 63); doc.rect(M, 12, 7, 7, 'F');
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(23, 33, 28); doc.text('Gabinete da Vereadora Marta Lacerda', M + 10, 15.6);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(23, 33, 28); doc.text(pdfTxt(PM.gabinete), M + 10, 15.6);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(86, 101, 94); doc.text(pdfTxt(`${PM.casa} · Recepção`), M + 10, 19.4);
   doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(23, 33, 28); doc.text(pdfTxt(titulo), M, 30);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(86, 101, 94); doc.text(pdfTxt(sub), M, 35.5);
@@ -8364,7 +8397,13 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     Object.assign(BS_FLUXOS.pleito, { nome: 'Pleito ao Executivo', curto: 'Pleito ao Executivo', etapas: ['Ofício entregue', `Em avaliação ${ex}`, 'Aceito pelo Executivo', 'Empenhado', 'Pago', 'Concluído'],
       nota: `Não é emenda: é um pedido de apoio a programa ou obra do Executivo. Registre o ofício e quem acompanha ${ex}.` });
   }
-  const BS_TIPOS_EMENDA = PM.id === 'federal' ? ['saude', 'especial', 'finalidade', 'bancada', 'comissao', 'pleito'] : ['impositiva', 'pleito'];
+  const BS_TIPOS_EMENDA = (() => {
+    const b = PM.id === 'federal' ? ['saude', 'especial', 'finalidade', 'bancada', 'comissao', 'pleito'] : ['impositiva', 'pleito'];
+    let troca = false; try { troca = !!sessionStorage.getItem('gm-perfil-troca'); } catch (e) {}
+    // na troca com dados de exemplo a carteira é refeita no perfil novo; fora disso, tipo gravado continua válido
+    if (!troca) for (const x of (D.carteira || [])) if (x && x.tipo && BS_FLUXOS[x.tipo] && !b.includes(x.tipo)) b.push(x.tipo);
+    return b;
+  })();
   const BS_IMPEDIMENTO = 'Impedimento técnico';
   const BS_ETAPAS_GENERICAS = ['Indicada', 'Plano de trabalho cadastrado', 'Plano aprovado', 'Empenhada', 'Paga', 'Em execução', 'Concluída', 'Impedimento técnico'];
   const BS_MAPA_ETAPAS = {
@@ -10108,7 +10147,11 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   window.bsEstadoDeExemplo = () => bsEstadoDeExemplo();
   function bsEstadoDeExemplo() {
     const ok = e => BS_EVENTOS_PARTIDA.includes(e.tipo) || (e.dados && e.dados.exemplo === true);
-    return (D.registro || []).every(ok) && (D.trilha || []).every(ok) && semUsoNasTelasAntigas();
+    if (!(D.registro || []).every(ok) || !(D.trilha || []).every(ok)) return false;
+    // edição que não passou pela cadeia (bsToque grava upd com data e hora): já é uso real
+    const tocado = Object.keys(D).some(c => Array.isArray(D[c]) && c !== 'registro' && c !== 'trilha'
+      && D[c].some(x => x && typeof x === 'object' && !x.exemplo && /T\d/.test(String(x.upd || ''))));
+    return !tocado && semUsoNasTelasAntigas();
   }
   /* exemplos do bloco v21 escritos para gabinete federal: para vereador e deputado estadual, os nomes de órgãos,
      sistemas e tipos de emenda passam para a esfera do cargo antes de o registro entrar na cadeia */
@@ -10718,7 +10761,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       <div><p class="l">Pago</p><p class="v">${brl(tot.pago || 0)}</p></div>
       <div><p class="l">A pagar</p><p class="v">${brl(tot.ap || 0)}</p></div>
     </section>
-    <p class="note">Nas emendas ligadas ao Portal da Transparência, empenhado e pago vêm da CGU${EMD === null && A.some(x => x.codCgu) ? ' (carregando)' : ''}. Nas outras, vêm dos empenhos e pagamentos lançados ou do valor digitado. Emendas canceladas ou remanejadas ficam fora dos totais.</p>`;
+    <p class="note">${PM.id === 'federal' || A.some(x => x.codCgu) ? `Nas emendas ligadas ao Portal da Transparência, empenhado e pago vêm da CGU${EMD === null && A.some(x => x.codCgu) ? ' (carregando)' : ''}. Nas outras, vêm dos empenhos e pagamentos lançados ou do valor digitado.` : 'Empenhado e pago vêm dos empenhos e pagamentos lançados ou do valor digitado.'} Emendas canceladas ou remanejadas ficam fora dos totais.</p>`;
     if (!V.length && !(D.carteira || []).length) {
       return `<div class="wrap cart-wrap">${head('Carteira de emendas', 'Do recurso indicado à obra entregue.')}
         <section class="panel"><div class="panel-b cart-vazio">
@@ -12393,12 +12436,12 @@ body[data-theme="industrial"] .rd-calc .l,body[data-theme="industrial"] .rd-chec
           { k: 'ind', l: 'Indicado', cls: 'r', v: m => `<span class="num rd-nw">${curtoOuTraco(c(m.id).ind)}</span>`, ord: m => c(m.id).ind || 0 },
           { k: 'pg', l: 'Pago', cls: 'r', v: m => `<span class="num rd-nw">${curtoOuTraco(c(m.id).pg)}</span>${c(m.id).pct !== '' ? `<div class="s">${pctOuTraco(c(m.id).pct)} do indicado</div>` : ''}`, ord: m => c(m.id).pg || 0 },
           { k: 'porvoto', l: 'Por voto', cls: 'r', v: m => `<span class="num rd-nw">${porVoto(c(m.id).porvoto)}</span>`, ord: m => c(m.id).porvoto === '' || !isFinite(c(m.id).porvoto) ? '' : c(m.id).porvoto },
-          { k: 'cgu', l: 'Pago (CGU)', cls: 'r', v: m => { const g = cg(m); return `<span class="num rd-nw">${g.pago ? curtoOuTraco(g.pago) : '—'}</span>`; }, ord: m => cg(m).pago || 0 },
+          ...(PM.id !== 'federal' ? [] : [{ k: 'cgu', l: 'Pago (CGU)', cls: 'r', v: m => { const g = cg(m); return `<span class="num rd-nw">${g.pago ? curtoOuTraco(g.pago) : '—'}</span>`; }, ord: m => cg(m).pago || 0 }]),
           { k: 'ultimaVisita', l: 'Última visita', v: m => `<span class="num">${fD(m.ultimaVisita)}</span>`, ord: m => m.ultimaVisita || '' }
         ]
       })}
       </div></section>
-      <p class="note">Votos do TSE embutidos só para Senado 2026 em RS, PR e MA. Para outros casos, informe os votos à mão. "Pago (CGU)" soma as emendas reais do titular com destino ao município, pelo Portal da Transparência.</p>
+      <p class="note">Votos do TSE embutidos só para Senado 2026 em RS, PR e MA. Para outros casos, informe os votos à mão.${PM.id === 'federal' ? ' "Pago (CGU)" soma as emendas reais do titular com destino ao município, pelo Portal da Transparência.' : ''}</p>
     </div>`;
   };
 
@@ -12852,9 +12895,9 @@ body[data-theme="industrial"] .rd-calc .l,body[data-theme="industrial"] .rd-chec
       ['Backup e importação', 'Qual a diferença entre juntar e substituir?', 'Juntar traz do arquivo o que é novo e atualiza o que mudou, pela versão mais recente de cada registro. Substituir deixa a base igual ao arquivo: o que não está nele fica cancelado, não apagado. Substituir pede justificativa e baixa um backup antes.'],
       ['Backup e importação', 'Posso editar no Excel e importar de volta?', 'Pode. Exporte para Excel, altere as linhas e importe. Não mexa na coluna "ID (não alterar)": é ela que diz qual registro cada linha atualiza. Linha sem ID entra como registro novo.'],
       ['Backup e importação', 'Como juntar o trabalho de várias pessoas?', 'Cada pessoa baixa o backup do próprio navegador. Quem consolida importa os arquivos um a um com a opção Juntar. Quando o mesmo registro foi alterado em dois lugares, fica a alteração mais recente.'],
-      ['Carteira de emendas', 'Por que cada tipo de emenda tem etapas diferentes?', 'Saúde fundo a fundo, transferência especial, finalidade definida, bancada, comissão e pleito extra seguem caminhos diferentes no governo. O quadro mostra as etapas do tipo escolhido, na ordem em que acontecem.'],
+      ['Carteira de emendas', 'Por que cada tipo de emenda tem etapas diferentes?', PM.id === 'federal' ? 'Saúde fundo a fundo, transferência especial, finalidade definida, bancada, comissão e pleito extra seguem caminhos diferentes no governo. O quadro mostra as etapas do tipo escolhido, na ordem em que acontecem.' : `A ${PM.id === 'vereador' ? 'emenda impositiva municipal' : 'emenda individual à LOA estadual'} e o pleito ao Executivo seguem caminhos diferentes: a primeira tem execução obrigatória pelo orçamento, o segundo depende de negociação. O quadro mostra as etapas do tipo escolhido, na ordem em que acontecem.`],
       ['Carteira de emendas', 'O que é a etapa final e o impedimento técnico?', 'A etapa final é a última do fluxo: a emenda está concluída e sai das cobranças. Impedimento técnico vale para qualquer tipo e indica que a execução travou por um problema que precisa de solução.'],
-      ['Carteira de emendas', 'Como ligo uma emenda da carteira à emenda real da CGU?', 'Na ficha da emenda real, em Emendas do mandato, use "Acompanhar na carteira". O sistema cria o acompanhamento vazio, já ligado. A partir daí, empenhado e pago vêm do Portal da Transparência.'],
+      ...(PM.id !== 'federal' ? [] : [['Carteira de emendas', 'Como ligo uma emenda da carteira à emenda real da CGU?', 'Na ficha da emenda real, em Emendas do mandato, use "Acompanhar na carteira". O sistema cria o acompanhamento vazio, já ligado. A partir daí, empenhado e pago vêm do Portal da Transparência.']]),
       ['Carteira de emendas', 'Como registro empenhos e pagamentos?', 'Na ficha da emenda (depois de salva), use os quadros de empenhos e pagamentos. Cada linha leva número do documento, data e valor. A partir do primeiro lançamento, empenhado e pago passam a ser a soma das linhas.'],
       ['Carteira de emendas', 'Posso colar várias notas de uma vez?', 'Pode. Copie as linhas da planilha ou do sistema do governo e cole no campo de lançamentos. O sistema lê número, data e valor e avisa quais linhas não conseguiu entender.'],
       ['Carteira de emendas', 'Lancei um valor errado. Como corrijo?', 'Use o estorno no lançamento, com uma justificativa. O lançamento continua no histórico, marcado como estornado, e sai da soma.'],
@@ -12889,7 +12932,7 @@ body[data-theme="industrial"] .rd-calc .l,body[data-theme="industrial"] .rd-chec
 
   /* ---------- Novidades ---------- */
   NOVIDADES.unshift(
-    { d: '2026-12-18', cat: 'Mandato', t: 'Carteira de emendas', x: 'Acompanhe cada emenda pelas etapas do seu tipo, com empenhos, pagamentos, obra e vigência. Uma emenda real da CGU pode ser ligada à carteira.' },
+    { d: '2026-12-18', cat: 'Mandato', t: 'Carteira de emendas', x: 'Acompanhe cada emenda pelas etapas do seu tipo, com empenhos, pagamentos, obra e vigência.' + (PM.id === 'federal' ? ' Uma emenda real da CGU pode ser ligada à carteira.' : '') },
     { d: '2026-12-18', cat: 'Mandato', t: 'Demandas com desfecho e histórico', x: 'Feche como atendida, negada ou encerrada, registre a resposta e anote cada andamento na ficha.' },
     { d: '2026-12-18', cat: 'Mandato', t: 'Pendências', x: 'Uma página com prazos, emendas paradas, restos a pagar e encaminhamentos. O Painel ganhou um resumo das cobranças em aberto.' },
     { d: '2026-12-18', cat: 'Relacionamento', t: 'Área Articulação', x: 'Contatos institucionais com frequência de contato, reuniões com encaminhamentos, órgãos e municípios.' },
@@ -15435,9 +15478,17 @@ function perfilPainel(p) {
   const SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|CODE|PRE|NOSCRIPT)$/;
   const rota = () => (location.hash || '').slice(1).split(/[/?&]/)[0];
   const real = el => REAIS.has(rota()) && el.closest && el.closest('#view');
+  const TEM_ROT = VOCAB_RE_ROT ? new RegExp(VOCAB_RE_ROT.source) : null;
+  const ROTULO = 'label,th,h1,h2,h3,h4,h5,h6,button,legend,summary,nav,.side,.panel-h,.l,.kpi-l,.hint,.empty,.note,dt,.tab,.seg,.chip,.msel,option[value=""]';
   const fixText = n => {
     const el = n.parentNode; if (!el || SKIP.test(el.nodeName) || el.isContentEditable || real(el)) return;
     const v = n.nodeValue, t = v.trim();
+    if (!vocabTudo()) {
+      // uso real: nada de trocar nomes de lugares ou órgãos digitados; só a palavra do rótulo da tela
+      if (!TEM_ROT || !TEM_ROT.test(v) || !(el.closest && el.closest(ROTULO))) return;
+      if (el.nodeName === 'OPTION' && !el.hasAttribute('value')) el.setAttribute('value', el.textContent);
+      n.nodeValue = v.replace(VOCAB_RE_ROT, m => VOCAB_MAP.get(m)); return;
+    }
     const exato = PM.vocabExato[t] && !(el.closest && el.closest('#drawer'));
     if (!exato && !TEM.test(v)) return;
     if (el.nodeName === 'OPTION' && !el.hasAttribute('value')) el.setAttribute('value', el.textContent);
@@ -15445,7 +15496,9 @@ function perfilPainel(p) {
   };
   const fixEl = el => {
     if (!el.getAttribute || real(el)) return;
-    for (const a of ATTRS) { const v = el.getAttribute(a); if (v && TEM.test(v)) el.setAttribute(a, v.replace(VOCAB_RE, m => VOCAB_MAP.get(m))); }
+    const tudo = vocabTudo(), R = tudo ? VOCAB_RE : VOCAB_RE_ROT, Tm = tudo ? TEM : TEM_ROT;
+    if (!R) return;
+    for (const a of ATTRS) { const v = el.getAttribute(a); if (v && Tm.test(v)) el.setAttribute(a, v.replace(R, m => VOCAB_MAP.get(m))); }
   };
   const walk = root => {
     if (root.nodeType === 3) return fixText(root);
@@ -15462,7 +15515,7 @@ function perfilPainel(p) {
     }
   }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   walk(document.body);
-  document.title = vocabTxt(document.title);
+  document.title = vocabTxt(document.title, true);
 })();
 </script>
 </body></html>
