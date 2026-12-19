@@ -1041,7 +1041,8 @@ const TAGNOMES = ['Verde', 'Azul', 'Âmbar', 'Vinho', 'Oliva', 'Violeta', 'Telha
 const EV_TIPOS = ['Reunião', 'Visita de bairro', 'Sessão plenária', 'Audiência pública', 'Imprensa', 'Evento comunitário'];
 const AGENDAS = ['Mandato', 'Equipe', 'Pessoal'];
 const D_CATS = ['Saúde', 'Infraestrutura', 'Iluminação pública', 'Educação', 'Assistência social', 'Segurança', 'Meio ambiente', 'Mobilidade'];
-const ORGAOS = ['Secretaria de Saúde', 'Secretaria de Obras', 'Secretaria de Serviços Urbanos', 'Secretaria de Educação', 'Secretaria de Assistência Social', 'Secretaria de Segurança', 'Secretaria de Meio Ambiente', 'Secretaria de Mobilidade'];
+const ORGAOS = ['Ministério da Saúde', 'DNIT', 'Aneel', 'Ministério da Educação (FNDE)', 'Ministério do Desenvolvimento e Assistência Social', 'Ministério da Justiça e Segurança Pública', 'Ibama', 'Ministério das Cidades',
+  'INSS', 'Caixa Econômica Federal', 'Anatel', 'Defesa Civil Nacional', 'Polícia Federal', 'Receita Federal', 'Ministério da Agricultura e Pecuária'];   // demandas de gabinete de senador: órgãos federais
 const D_STATUS = ['Nova', 'Em análise', 'Encaminhada', 'Aguardando órgão', 'Resolvida', 'Arquivada'];
 const PRIOR = ['Alta', 'Média', 'Baixa'];
 const T_STATUS = ['A fazer', 'Em andamento', 'Concluída'];
@@ -1168,7 +1169,7 @@ function seed() {
     return Object.assign({ id, protocolo: `DEM-${ab.getFullYear()}-${pad(id).padStart(4, '0')}`, titulo, categoria: cat, bairro: BN.includes(bairro) ? bairro : BN[id % BN.length],
       solicitante, responsavel, prioridade, status, abertura: iso(ab), prazo: iso(addDays(TODAY, prazo)), orgao: ORGAOS[ci], descricao: '', resolvidoEm: null }, extra || {});
   };
-  const demandas = [
+  const _v2 = [
     dem(1, 'Iluminação pública', 'Poste com lâmpada queimada', 'Santa Luzia', 12, 2, 'Média', 'Nova', 2, 20),
     dem(2, 'Educação', 'Vaga em creche municipal', 'Conjunto Esperança', 27, 4, 'Alta', 'Em análise', 9, 12),
     dem(3, 'Infraestrutura', 'Buraco na via em frente à escola', 'Centro', 41, 2, 'Alta', 'Encaminhada', 21, -2),
@@ -1179,6 +1180,29 @@ function seed() {
       { retornoEm: iso(addDays(TODAY, -70)), desfecho: 'Negada' }),
     dem(7, 'Mobilidade', 'Abrigo de ônibus danificado', 'Vila Nova', 118, 5, 'Baixa', 'Arquivada', 120, -90,
       { retornoEm: iso(addDays(TODAY, -100)), desfecho: 'Encerrada' })
+  ];
+  // demandas de um gabinete de senador: pleitos junto a órgãos federais, emendas, fiscalização e apoio a municípios.
+  // 15 em aberto contando a da recepção e a de exemplo do bloco v21; prazos em dia, vencendo e vencidos.
+  const demandas = [
+    dem(1, 'Saúde', 'Recurso federal para ambulância do Samu regional', 'Centro', 12, 2, 'Alta', 'Em análise', 9, 3, { orgao: 'Ministério da Saúde' }),
+    dem(2, 'Saúde', 'Habilitação de leitos de UTI no hospital regional', 'Alto da Serra', 58, 5, 'Alta', 'Aguardando órgão', 75, -12, { orgao: 'Ministério da Saúde' }),
+    dem(3, 'Assistência social', 'BPC negado a pessoa com deficiência: pedido de revisão', 'Vila Nova', 27, 4, 'Alta', 'Encaminhada', 33, -3, { orgao: 'INSS' }),
+    dem(4, 'Mobilidade', 'Duplicação do trecho urbano da rodovia federal', 'Jardim América', 41, 1, 'Alta', 'Em análise', 50, -6, { orgao: 'DNIT' }),
+    dem(5, 'Infraestrutura', 'Obra do Minha Casa, Minha Vida paralisada', 'Conjunto Esperança', 73, 3, 'Alta', 'Aguardando órgão', 64, 0, { orgao: 'Caixa Econômica Federal' }),
+    dem(6, 'Meio ambiente', 'Reconhecimento de situação de emergência pela estiagem', 'Morada do Sol', 96, 2, 'Alta', 'Aguardando órgão', 20, 5, { orgao: 'Defesa Civil Nacional' }),
+    dem(7, 'Educação', 'Atraso no repasse do FNDE para o transporte escolar', 'Santa Luzia', 118, 4, 'Média', 'Em análise', 14, 2, { orgao: 'Ministério da Educação (FNDE)' }),
+    dem(8, 'Segurança', 'Reforço do efetivo da Polícia Federal no aeroporto regional', 'Centro', 140, 1, 'Média', 'Encaminhada', 70, -20, { orgao: 'Ministério da Justiça e Segurança Pública' }),
+    dem(9, 'Infraestrutura', 'Sinal de celular e internet na zona rural', 'Alto da Serra', 33, 5, 'Média', 'Nova', 4, 18, { orgao: 'Anatel' }),
+    dem(10, 'Educação', 'Campus do instituto federal no município', 'Jardim América', 150, 1, 'Média', 'Encaminhada', 45, 40, { orgao: 'Ministério da Educação (FNDE)' }),
+    dem(11, 'Iluminação pública', 'Audiência pública sobre o reajuste da tarifa de energia', 'Centro', 64, 3, 'Média', 'Nova', 3, 14, { orgao: 'Aneel' }),
+    dem(12, 'Meio ambiente', 'Licença do Ibama para dragagem do rio', 'Vila Nova', 88, 2, 'Baixa', 'Nova', 6, 30, { orgao: 'Ibama' }),
+    dem(13, 'Assistência social', 'Crédito rural para pequenos produtores atingidos pela seca', 'Morada do Sol', 105, 4, 'Média', 'Em análise', 11, 25, { orgao: 'Ministério da Agricultura e Pecuária' }),
+    dem(14, 'Segurança', 'Passaporte de urgência para tratamento médico no exterior', 'Santa Luzia', 49, 3, 'Alta', 'Resolvida', 40, -32,
+      { orgao: 'Polícia Federal', resolvidoEm: iso(addDays(TODAY, -34)), retornoEm: iso(addDays(TODAY, -34)), desfecho: 'Atendida' }),
+    dem(15, 'Infraestrutura', 'Asfalto de rua do bairro com emenda parlamentar', 'Conjunto Esperança', 96, 5, 'Baixa', 'Arquivada', 90, -60,
+      { orgao: 'Ministério das Cidades', retornoEm: iso(addDays(TODAY, -75)), desfecho: 'Negada', retorno: 'Calçamento de rua é obra do município: orientamos a procurar a prefeitura e a Câmara Municipal.' }),
+    dem(16, 'Assistência social', 'CPF suspenso na Receita Federal', 'Vila Nova', 118, 4, 'Baixa', 'Arquivada', 120, -95,
+      { orgao: 'Receita Federal', retornoEm: iso(addDays(TODAY, -100)), desfecho: 'Encerrada' })
   ];
 
   const TT = ['Enviar ofício à Secretaria de Obras', 'Preparar pauta da reunião com lideranças', 'Retornar ligação sobre vaga em creche', 'Publicar resumo da sessão nas redes', 'Revisar parecer do projeto de lei', 'Atualizar planilha de emendas', 'Confirmar presença na audiência pública', 'Levantar dados de iluminação por bairro', 'Organizar plantão de atendimento', 'Responder pedido de entrevista', 'Conferir cadastro de voluntários', 'Agendar visita técnica à UBS'];
@@ -1256,6 +1280,7 @@ function seed() {
   const out = { v: 1, equipe, etiquetas, contatos, eventos, demandas, tarefas, proposicoes, emendas, visitas, ligacoes, curriculos, formularios, leads };
   // as 74 demandas da versão anterior, para reconhecer um navegador com os exemplos antigos intocados (não vai para o D salvo)
   Object.defineProperty(out, 'demandasAntigas', { value: _ger });
+  Object.defineProperty(out, 'demandasV2', { value: _v2 });
   return out;
 }
 
@@ -3663,7 +3688,7 @@ function seedRecepcao(ext) {
   D.contatos.push(novo);
   // [contato, motivo, relato, status, atendente, chegada, fila, início, fim, resumo, encaminhamento, demanda?, whatsapp?]
   const L = [
-    [24, 'Pedido de providência', 'Buraco grande na rua Antônio Prado, em frente à escola. Já liguei na prefeitura duas vezes.', 'Atendido', 5, 168, 163, 150, 132, 'Morador relatou cratera na rua Antônio Prado, em frente à escola municipal, com risco para alunos e motos. Mostrou fotos e protocolos anteriores na prefeitura (sem retorno).', 'Aberta demanda para a Secretaria de Obras com as fotos anexadas. Caio fará vistoria na quinta e dará retorno ao morador.', ['Tapa-buraco na rua Antônio Prado, em frente à escola', 'Infraestrutura', 'Secretaria de Obras'], 1],
+    [24, 'Pedido de providência', 'Meu pai pediu a aposentadoria por idade no INSS há oito meses e até agora nada.', 'Atendido', 5, 168, 163, 150, 132, 'Filho relatou pedido de aposentadoria por idade parado há oito meses no INSS, sem exigência registrada. Trouxe o número do requerimento e cópia dos documentos.', 'Aberta demanda para o INSS pela assessoria parlamentar. Caio vai acompanhar o requerimento e dará retorno à família.', ['Aposentadoria por idade parada no INSS há oito meses', 'Assistência social', 'INSS'], 1],
     [61, 'Orientação jurídica', 'Preciso de orientação sobre a regularização do terreno da minha mãe.', 'Atendido', 4, 131, 126, 118, 97, 'Visitante herdou terreno sem escritura no bairro. Explicado o programa municipal de regularização fundiária e os documentos exigidos.', 'Entregue lista de documentos. Agendado retorno com a Defensoria em 15 dias; Lívia acompanha.', null, 1],
     [88, 'Agradecimento', 'Vim agradecer pela reforma da praça do bairro.', 'Atendido', 1, 92, 90, 84, 76, 'Liderança agradeceu a reforma da praça e convidou o mandato para a reinauguração com a associação de moradores.', 'Convite repassado à agenda. Diego vai cobrir o evento para as redes.', null, 0],
     [37, 'Pedido de providência', 'Minha mãe espera consulta com cardiologista desde março.', 'Em atendimento', 1, 41, 37, 19],
@@ -9864,7 +9889,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   function refSeed() {
     if (BS_REF_SEED) return BS_REF_SEED;
     // só seed(): é pura (gerador local). seedExtra() não serve aqui, porque a recepção grava demandas no D vivo ao rodar.
-    try { const p = seed(); BS_REF_SEED = { dem: new Map((p.demandas || []).map(x => [x.id, x])), ant: new Map((p.demandasAntigas || []).map(x => [x.id, x])), novas: p.demandas || [], con: new Set((p.contatos || []).map(x => x.id)) }; }
+    try { const p = seed(); BS_REF_SEED = { dem: new Map((p.demandas || []).map(x => [x.id, x])), ant: new Map((p.demandasAntigas || []).map(x => [x.id, x])), v2: new Map((p.demandasV2 || []).map(x => [x.id, x])), novas: p.demandas || [], con: new Set((p.contatos || []).map(x => x.id)) }; }
     catch (e) { BS_REF_SEED = { dem: null, con: null }; }
     return BS_REF_SEED;
   }
@@ -9872,13 +9897,17 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     const r = refSeed(); if (!r.dem) return true;
     const ligadosASeed = new Set([...(D.visitas || []).map(v => v.demanda), ...(D.checkins || []).map(k => k.demanda)].filter(Boolean));
     const contatosSeed = new Set([...(D.visitas || []).map(v => v.contato), ...(D.checkins || []).map(k => k.contato)].filter(Boolean));
+    // datas e protocolo dependem do dia em que os exemplos foram gerados, e os órgãos mudaram de nome entre versões:
+    // ficam fora da comparação (uma edição real nesses campos já aparece no registro)
+    const DATAS = new Set(['abertura', 'prazo', 'resolvidoEm', 'retornoEm', 'protocolo', 'orgao']);
+    const igual = (o, d) => o && Object.keys(o).every(k => DATAS.has(k) || JSON.stringify(o[k]) === JSON.stringify(d[k]));
     const bate = M => (D.demandas || []).every(d => {
       if (d.exemplo) return true;
       const o = M && M.get(d.id);
       if (!o) return ligadosASeed.has(d.id);
-      return Object.keys(o).every(k => JSON.stringify(o[k]) === JSON.stringify(d[k]));
+      return igual(o, d);
     });
-    if (!bate(r.dem) && !(r.ant && r.ant.size && bate(r.ant))) return false;
+    if (!bate(r.dem) && !(r.ant && r.ant.size && bate(r.ant)) && !(r.v2 && r.v2.size && bate(r.v2))) return false;
     for (const c of D.contatos || []) if (!c.exemplo && !r.con.has(c.id) && !contatosSeed.has(c.id)) return false;
     return true;
   }
@@ -9921,7 +9950,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     // demandas
     const ddef = () => (SCHEMA.demanda.def ? SCHEMA.demanda.def() : {});
     const dem = (o, hist) => {
-      const x = base(Object.assign(ddef(), { bairro: 'Centro', orgao: ORGAOS[0], resolvidoEm: null, solicitante: C.pref.id, quem: 'Prefeitura de Vale Serena (exemplo)', tipoDemandante: 'Prefeito(a)', tipoDemanda: 'Emenda', canal: 'Ofício', municipio: 'Vale Serena (exemplo)', vinculo: '', retorno: '', retornoEm: '', desfecho: '' }, o));
+      const x = base(Object.assign(ddef(), { bairro: 'Centro', orgao: 'Ministério das Cidades', resolvidoEm: null, solicitante: C.pref.id, quem: 'Prefeitura de Vale Serena (exemplo)', tipoDemandante: 'Prefeito(a)', tipoDemanda: 'Emenda', canal: 'Ofício', municipio: 'Vale Serena (exemplo)', vinculo: '', retorno: '', retornoEm: '', desfecho: '' }, o));
       x.id = nextId('demandas'); x.protocolo = bsProxProtocolo(x.abertura); x.hist = hist; x.criadoEm = x.abertura;
       D.demandas.push(x); ev('demandas', x); return x;
     };
@@ -9959,7 +9988,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     D.ajustes.exemplosV21 = agoraS();
   }
   function bsMigrar() {
-    let mud = false, trocadas = 0; const novo = [];
+    let mud = false, trocadas = 0, renovadas = 0; const novo = [];
     for (const c of BS_NOVAS) if (!Array.isArray(D[c])) { D[c] = []; mud = true; novo.push(c); }
     if (!D.ajustes || typeof D.ajustes !== 'object') { D.ajustes = bsAjustesPadrao(); mud = true; }
     else for (const [k, v] of Object.entries(bsAjustesPadrao())) if (D.ajustes[k] === undefined) { D.ajustes[k] = v; mud = true; }
@@ -9990,12 +10019,41 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       }
       D.ajustes.demandasV2 = true; mud = true;
     }
+    if (D.ajustes.demandasDia !== T0) {
+      // demandas de exemplo do núcleo, intocadas: refeitas com a versão atual e prazos contados a partir de hoje,
+      // para não envelhecerem até ficarem todas vencidas. Com qualquer uso real, nada é trocado.
+      const r = refSeed(), lig = new Set([...(D.visitas || []).map(v => v.demanda), ...(D.checkins || []).map(k => k.demanda)].filter(Boolean));
+      const fixas = (D.demandas || []).filter(d => !d.exemplo && !lig.has(d.id));
+      const conhecida = d => (r.dem && r.dem.has(d.id)) || (r.ant && r.ant.has(d.id)) || (r.v2 && r.v2.has(d.id));
+      if (r.novas && r.novas.length && fixas.length && bsEstadoDeExemplo() && fixas.every(conhecida)) {
+        const fora = new Set(fixas.map(d => d.id)), usados = new Set((D.demandas || []).filter(d => !fora.has(d.id)).map(d => d.id));
+        // número já ocupado (demanda da recepção ou exemplo do v21): a de exemplo ganha o próximo número livre
+        let prox = Math.max(0, ...(D.demandas || []).map(d => d.id), ...r.novas.map(d => d.id));
+        const novas = r.novas.map(d => {
+          const x = Object.assign(JSON.parse(JSON.stringify(d)), { uid: bsUid(), upd: '' });
+          if (usados.has(x.id)) { x.id = ++prox; x.protocolo = `DEM-${String(x.abertura).slice(0, 4)}-${pad(x.id).padStart(4, '0')}`; }
+          return x;
+        });
+        const antes = JSON.stringify(fixas.map(d => [d.id, d.titulo, d.status, d.prazo]));
+        if (antes !== JSON.stringify(novas.map(d => [d.id, d.titulo, d.status, d.prazo]))) {
+          D.demandas = [...novas, ...D.demandas.filter(d => !fora.has(d.id))];
+          renovadas = novas.length;
+          tirarFoto();   // troca de exemplos feita de propósito: a rede de proteção não deve repor os antigos
+        }
+      }
+      D.ajustes.demandasDia = T0; mud = true;
+    }
     if (!D.ajustes.exemplosV21) {
       if (bsEstadoDeExemplo()) bsSemearExemplos(novo.length ? novo : BS_NOVAS.filter(c => !(D[c] || []).length));
       else D.ajustes.exemplosV21 = 'não semeado';
       mud = true;
     }
-    if (mud) { registrar('trilha', 'Migração de dados', { nome: 'Bloco v21' }, Object.assign({ colecoesCriadas: novo, versao: 1 }, trocadas ? { demandasDeExemploSubstituidas: trocadas } : {})); save(); }
+    if (mud) {
+      // só a renovação diária, sem outra mudança, é registrada como evento de exemplo: o sistema continua reconhecido como intocado
+      const soDia = !novo.length && !trocadas;
+      if (renovadas || !soDia) registrar('trilha', 'Migração de dados', { nome: 'Bloco v21' }, Object.assign({ colecoesCriadas: novo, versao: 1 }, trocadas ? { demandasDeExemploSubstituidas: trocadas } : {}, renovadas ? { demandasDeExemploRenovadas: renovadas, exemplo: true } : {}));
+      save();
+    }
     return mud;
   }
 
@@ -15073,4 +15131,24 @@ document.addEventListener('click', e => { if (e.target.closest('[data-act="vis"]
 entrar();
 </script>
 
+<style id="menu-sem-rolagem">
+/* menu lateral sem barra de rolagem: os itens se compactam em telas baixas; se ainda faltar espaço, rola com a roda do mouse, sem barra visível */
+.nav{overflow-x:hidden;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+@media (max-height:820px){
+  body[data-layout="lateral"] .nav a.area{padding-top:8px;padding-bottom:8px}
+  body[data-layout="lateral"] .side-foot{padding:10px 18px 12px;gap:6px}
+}
+@media (max-height:700px){
+  body[data-layout="lateral"] .nav a.area{padding-top:6px;padding-bottom:6px}
+  body[data-layout="lateral"] .side-foot p:not(:first-child), body[data-layout="lateral"] .side-foot > :not(:first-child):not(:last-child){display:none}
+}
+@media (max-height:860px){
+  body[data-theme="operacional"][data-layout="lateral"] .nav{gap:2px;padding:6px}
+  body[data-theme="operacional"][data-layout="lateral"] .nav a.area{padding:7px 2px 6px;gap:3px}
+}
+@media (max-height:720px){
+  body[data-theme="operacional"][data-layout="lateral"] .nav a.area{padding:5px 2px 4px;gap:2px;font-size:10px}
+}
+</style>
 </body></html>
