@@ -1465,11 +1465,9 @@ function seed() {
     { id: 3, nome: 'Inscrição: audiência pública do transporte', slug: 'audiencia-transporte', campos: ['Nome', 'Telefone', 'Bairro', 'Deseja falar na audiência?'], ativo: true, criado: iso(addDays(TODAY, -20)) },
     { id: 4, nome: 'Banco de voluntários', slug: 'voluntarios', campos: ['Nome', 'Telefone', 'Bairro', 'Disponibilidade'], ativo: false, criado: iso(addDays(TODAY, -320)) }
   ];
-  const leads = [];
-  for (let i = 1; i <= 34; i++) {
-    const nome = `${pick(FN)} ${pick(LN)}`;
-    leads.push({ id: i, form: wpick([1, 2, 3, 4], [5, 3, 4, 2]), nome, telefone: phone(), bairro: pick(BN), data: iso(addDays(TODAY, -int(0, 40))), convertido: R() < .3 });
-  }
+  // 12 inscrições dos últimos 30 dias; só a de hoje ainda sem retorno
+  const leads = [[0, 1, 0], [2, 3, 1], [3, 1, 1], [5, 2, 1], [7, 3, 1], [9, 1, 1], [12, 2, 1], [15, 1, 1], [18, 3, 1], [21, 1, 1], [25, 2, 1], [29, 4, 1]]
+    .map(([dias, form, conv], i) => ({ id: i + 1, form, nome: `${pick(FN)} ${pick(LN)}`, telefone: phone(), bairro: pick(BN), data: iso(addDays(TODAY, -dias)), convertido: !!conv }));
   const out = { v: 1, equipe, etiquetas, contatos, eventos, demandas, tarefas, proposicoes, emendas, visitas, ligacoes, curriculos, formularios, leads };
   // as 74 demandas da versão anterior, para reconhecer um navegador com os exemplos antigos intocados (não vai para o D salvo)
   Object.defineProperty(out, 'demandasAntigas', { value: _ger });
@@ -3397,6 +3395,8 @@ $('.top .gs').insertAdjacentHTML('beforebegin', `<a class="btn ghost home-btn" h
 $('.top .user').insertAdjacentHTML('beforebegin', `<div class="seg layout-sw" role="group" aria-label="Modelo de layout">${[['lateral', 'lay1', 'Lateral'], ['superior', 'lay2', 'Superior'], ['blocos', 'lay3', 'Blocos']].map(([k, i, l]) => `<button type="button" data-act="layout" data-k="${k}" title="Layout ${l}" aria-pressed="${LAYOUT === k}" class="${LAYOUT === k ? 'on' : ''}">${icon(i, 15)}<span>${l}</span></button>`).join('')}</div>`);
 $('.top').insertAdjacentHTML('afterbegin', `<a class="brand-mini" href="#painel">${$('.brand svg').outerHTML}<span>Mandato</span></a>`);
 
+// demandas que pedem atenção: em aberto e vencidas ou vencendo nos próximos 7 dias (contador do menu)
+const demAtencao = () => D.demandas.filter(d => aberta(d) && !d.cancelado && d.prazo && d.prazo <= iso(addDays(TODAY, 7))).length;
 const badgeArea = a => a.p.reduce((s, k) => { const r = ROUTES[k]; const n = r && r.n && !r.hide ? +r.n() || 0 : 0; return s + (['contatos', 'parlamentares', 'tarefas'].includes(k) ? 0 : n); }, 0);
 renderNav = function () {
   const r = cur(), A = areaOf(r);
@@ -3904,7 +3904,7 @@ function seedRecepcao(ext) {
     [61, 'Orientação jurídica', 'Preciso de orientação sobre a regularização do terreno da minha mãe.', 'Atendido', 4, 131, 126, 118, 97, 'Visitante herdou terreno sem escritura no bairro. Explicado o programa municipal de regularização fundiária e os documentos exigidos.', 'Entregue lista de documentos. Agendado retorno com a Defensoria em 15 dias; Lívia acompanha.', null, 1],
     [88, 'Agradecimento', 'Vim agradecer pela reforma da praça do bairro.', 'Atendido', 1, 92, 90, 84, 76, 'Liderança agradeceu a reforma da praça e convidou o mandato para a reinauguração com a associação de moradores.', 'Convite repassado à agenda. Diego vai cobrir o evento para as redes.', null, 0],
     [37, 'Pedido de providência', 'Minha mãe espera consulta com cardiologista desde março.', 'Em atendimento', 1, 41, 37, 19],
-    [120, 'Convite para evento', `Quero convidar a ${PM.trat} para a festa da associação no dia 8.`, 'Na fila', 5, 26, 22],
+    [120, 'Convite para evento', `Quero convidar a ${PM.trat} para a festa da associação no dia 8.`, 'Em atendimento', 5, 26, 22, 12],
     [52, 'Busca por emprego', 'Procuro vaga de auxiliar administrativo, trouxe currículo.', 'Na fila', 2, 13, 10],
     [novo.id, 'Pedido de providência', 'A creche do Conjunto Esperança não tem vaga para meu filho de 2 anos.', 'Chegou', null, 4, null, null, null, null, null, null, 0, true],
     [14, 'Reunião política', '', 'Chegou', null, 1]
@@ -4221,7 +4221,7 @@ function vCheckin() {
 
 /* ---------- rotas, navegação e casca do modo quiosque ---------- */
 Object.assign(ROUTES, {
-  recepcao: { t: 'Recepção', g: 'Atendimento', r: vRecepcao, n: () => D.checkins.filter(k => k.status === 'Chegou' || k.status === 'Na fila').length || '' },
+  recepcao: { t: 'Recepção', g: 'Atendimento', r: vRecepcao, n: () => D.checkins.filter(k => k.data === hoje() && (k.status === 'Chegou' || k.status === 'Na fila')).length || '' },
   checkin: { t: 'Check-in', g: 'Atendimento', r: vCheckin, hide: true }
 });
 { const A = AREAS.find(a => a.k === 'atend'); if (!A.p.includes('recepcao')) A.p.splice(1, 0, 'recepcao'); }
@@ -6186,9 +6186,9 @@ function seedCaixa() {
   const m = (de, tx, min, x = {}) => ({ de, tx, em: cxAgo(min), ...x });
   const conversas = [
     C(1, 1, 1, 'espera', null, [m('c', 'Bom dia! A iluminação da rua Sete de Setembro está apagada há uma semana.', 9), m('c', 'À noite fica perigoso para quem volta do trabalho.', 8)]),
-    C(2, 2, 2, 'espera', null, [m('c', 'Prezados, gostaria de solicitar uma audiência com a vereadora para tratar do transporte intermunicipal até Votorantim. Os horários foram reduzidos e muitos trabalhadores estão chegando atrasados.\n\nAtenciosamente,\nFernando Quaresma', 41)], { assunto: 'Pedido de audiência sobre transporte intermunicipal' }),
-    C(3, 3, 3, 'espera', null, [m('c', 'Respondeu ao seu story', 6, { story: true }), m('c', 'Oi! Vocês podem divulgar nossa feira de domingo na praça?', 5)]),
-    C(4, 4, 4, 'espera', null, [m('c', 'Bom dia, como faço para pedir uma visita da vereadora na escola dos meus filhos?', 18)]),
+    C(2, 2, 2, 'atendimento', 1, [m('c', 'Prezados, gostaria de solicitar uma audiência com a vereadora para tratar do transporte intermunicipal até Votorantim. Os horários foram reduzidos e muitos trabalhadores estão chegando atrasados.\n\nAtenciosamente,\nFernando Quaresma', 41), m('a', 'Bom dia! Recebemos o pedido e vamos verificar a agenda. Retornamos até amanhã.', 30, { by: 1 })], { assunto: 'Pedido de audiência sobre transporte intermunicipal' }),
+    C(3, 3, 3, 'atendimento', 3, [m('c', 'Respondeu ao seu story', 6, { story: true }), m('c', 'Oi! Vocês podem divulgar nossa feira de domingo na praça?', 5), m('a', 'Oi! Podemos sim, manda o cartaz por aqui.', 3, { by: 3 })]),
+    C(4, 4, 4, 'atendimento', 1, [m('c', 'Bom dia, como faço para pedir uma visita da vereadora na escola dos meus filhos?', 18), m('a', 'Bom dia! Pode nos passar o nome da escola e o melhor horário?', 15, { by: 1 })]),
     C(5, 1, 5, 'atendimento', 2, [m('c', 'Olá, meu pai tem 70 anos e queria saber como pedir o BPC.', 310), m('a', 'Olá, Joel! Posso te orientar. Pode me informar o seu CEP para eu indicar o CRAS mais próximo?', 305, { by: 2 }), m('c', '20040-020', 300), m('a', 'Obrigada! O atendimento é feito pelo CRAS da região central. Vou te mandar o endereço e a lista de documentos.', 296, { by: 2 })]),
     C(6, 2, 6, 'atendimento', 1, [m('c', 'Convidamos a vereadora para a reunião da associação na quinta, às 19h, no salão da igreja.', 210), m('a', 'Obrigado pelo convite! Vou confirmar na agenda e retorno até amanhã.', 200, { by: 1 })], { assunto: 'Convite: reunião da associação de moradores' }),
     C(7, 3, 7, 'atendimento', 3, [m('c', 'Mencionou você no story', 160, { story: true }), m('c', 'Adorei o mutirão de limpeza! Quando tem o próximo?', 150), m('a', 'Que bom que gostou, Ana! O próximo é dia 8, no Recanto Verde.', 140, { by: 3 })]),
@@ -10122,7 +10122,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   function refSeed() {
     if (BS_REF_SEED) return BS_REF_SEED;
     // só seed(): é pura (gerador local). seedExtra() não serve aqui, porque a recepção grava demandas no D vivo ao rodar.
-    try { const p = seed(); BS_REF_SEED = { dem: new Map((p.demandas || []).map(x => [x.id, x])), ant: new Map((p.demandasAntigas || []).map(x => [x.id, x])), v2: new Map((p.demandasV2 || []).map(x => [x.id, x])), v3: new Map((p.demandasV3 || []).map(x => [x.id, x])), novas: p.demandas || [], con: new Set((p.contatos || []).map(x => x.id)) }; }
+    try { const p = seed(); BS_REF_SEED = { dem: new Map((p.demandas || []).map(x => [x.id, x])), ant: new Map((p.demandasAntigas || []).map(x => [x.id, x])), v2: new Map((p.demandasV2 || []).map(x => [x.id, x])), v3: new Map((p.demandasV3 || []).map(x => [x.id, x])), novas: p.demandas || [], leads: p.leads || [], con: new Set((p.contatos || []).map(x => x.id)) }; }
     catch (e) { BS_REF_SEED = { dem: null, con: null }; }
     return BS_REF_SEED;
   }
@@ -10263,7 +10263,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
         tirarFoto();   // troca de exemplos feita de propósito: a rede de proteção não deve repor os do cargo anterior
       }
     }
-    let mud = false, trocadas = 0, renovadas = 0; const novo = [];
+    let mud = false, trocadas = 0, renovadas = 0, atendRenov = 0; const novo = [];
     for (const c of BS_NOVAS) if (!Array.isArray(D[c])) { D[c] = []; mud = true; novo.push(c); }
     if (!D.ajustes || typeof D.ajustes !== 'object') { D.ajustes = bsAjustesPadrao(); mud = true; }
     else for (const [k, v] of Object.entries(bsAjustesPadrao())) if (D.ajustes[k] === undefined) { D.ajustes[k] = v; mud = true; }
@@ -10318,6 +10318,34 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       }
       D.ajustes.demandasDia = T0; mud = true;
     }
+    if (D.ajustes.atendDia !== T0) {
+      // captação, caixa de entrada e recepção de exemplo, intocadas: datas trazidas para hoje, como as demandas
+      if (bsEstadoDeExemplo()) {
+        const r = refSeed();
+        if (r.leads && r.leads.length) { D.leads = JSON.parse(JSON.stringify(r.leads)); atendRenov++; }
+        if (typeof seedCaixa === 'function' && D.caixa && Array.isArray(D.caixa.conversas)) {
+          const S = seedCaixa(), C = D.caixa.conversas;
+          const intacta = C.every(c => { const x = S.conversas.find(y => y.id === c.id); return x && (c.msgs || []).length <= x.msgs.length && (c.msgs || []).every(m => m.de === 'c' || m.by); });
+          if (intacta && C.length === S.conversas.length && (D.caixa.leads || []).length === S.leads.length) { D.caixa = S; atendRenov++; }
+        }
+        // recepção: o dia mais recente do histórico de exemplo passa a ser hoje, e o resto anda junto
+        const ck = D.checkins || [], dia0 = ck.reduce((m, k) => String(k.data || '') > m ? String(k.data) : m, '');
+        if (dia0 && dia0 < T0) {
+          const n = diff(T0, dia0), ids = new Set(ck.map(k => k.id));
+          const sh = o => { for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}(T|$)/.test(v)) o[k] = iso(addDays(pd(v.slice(0, 10)), n)) + v.slice(10); } };
+          ck.forEach(sh); (D.visitas || []).filter(v => ids.has(v.checkin)).forEach(sh);
+          atendRenov++;
+        }
+        // versão atual dos exemplos: o convite da associação já está sendo atendido (fila de hoje com 3 pessoas)
+        for (const k of ck) if (k.data === T0 && k.motivo === 'Convite para evento' && k.status === 'Na fila' && k.filaEm) {
+          const d = new Date(new Date(k.filaEm).getTime() + 10 * 6e4);
+          k.status = 'Em atendimento'; k.inicio = `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; atendRenov++;
+        }
+        // nova foto do anotador de mudanças: as datas trazidas para hoje não são correção de registro
+        if (atendRenov) { tirarFoto(); if (typeof foto === 'function' && SNAP) { SNAP = foto(); SNAP_D = D; } }
+      }
+      D.ajustes.atendDia = T0; mud = true;
+    }
     if (!D.ajustes.exemplosV21) {
       if (bsEstadoDeExemplo()) bsSemearExemplos(novo.length ? novo : BS_NOVAS.filter(c => !(D[c] || []).length));
       else D.ajustes.exemplosV21 = 'não semeado';
@@ -10326,7 +10354,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     if (mud) {
       // só a renovação diária, sem outra mudança, é registrada como evento de exemplo: o sistema continua reconhecido como intocado
       const soDia = !novo.length && !trocadas;
-      if (renovadas || !soDia) registrar('trilha', 'Migração de dados', { nome: 'Bloco v21' }, Object.assign({ colecoesCriadas: novo, versao: 1 }, trocadas ? { demandasDeExemploSubstituidas: trocadas } : {}, renovadas ? { demandasDeExemploRenovadas: renovadas, exemplo: true } : {}));
+      if (renovadas || atendRenov || !soDia) registrar('trilha', 'Migração de dados', { nome: 'Bloco v21' }, Object.assign({ colecoesCriadas: novo, versao: 1 }, trocadas ? { demandasDeExemploSubstituidas: trocadas } : {}, atendRenov ? { atendimentoDeExemploRenovado: atendRenov, exemplo: true } : {}, renovadas ? { demandasDeExemploRenovadas: renovadas, exemplo: true } : {}));
       save();
     }
     return mud;
@@ -11556,7 +11584,7 @@ body[data-theme="suave"] .dm-calc > div{border-radius:12px}
     return `<div class="wrap">${head('Demandas', sub, actions)}${body}</div>`;
   };
   ROUTES.demandas.r = vDemandasV23;
-  ROUTES.demandas.n = () => D.demandas.filter(d => aberta(d) && !d.cancelado).length;
+  ROUTES.demandas.n = () => demAtencao() || '';
 
   /* ---------- ficha ---------- */
   const dmVinculos = d => {
