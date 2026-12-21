@@ -10230,6 +10230,23 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     for (const c of D.contatos || []) if (!c.exemplo && !r.con.has(c.id) && !contatosSeed.has(c.id)) return false;
     return true;
   }
+  /* exemplos do cargo atual que ninguém mexeu (demandas, proposições e emendas): na troca de perfil com uso real,
+     só eles passam para o novo cargo. Intocado = igual ao exemplo fora as datas, sem andamento, sem edição pela
+     cadeia e sem ligação com visita, check-in, emenda da carteira ou reunião. */
+  window.bsExemplosIntocados = () => {
+    const out = { demandas: [], proposicoes: [], emendas: [] };
+    let S; try { S = seed(); } catch (e) { return out; }
+    const DATAS = new Set(['id', 'abertura', 'prazo', 'resolvidoEm', 'retornoEm', 'protocolo', 'orgao', 'apresentacao', 'ano', 'numero', 'tram', 'situacao', 'valor']);
+    const lig = new Set([...(D.visitas || []).map(v => v.demanda), ...(D.checkins || []).map(k => k.demanda), ...(D.carteira || []).map(x => x.demandaId), ...(D.reunioes || []).map(x => x.demandaId)].filter(Boolean));
+    const refs = { demandas: [S.demandas, S.demandasAntigas, S.demandasV2, S.demandasV3, S.demandasV4], proposicoes: [S.proposicoes], emendas: [S.emendas] };
+    const chave = { demandas: 'titulo', proposicoes: 'ementa', emendas: 'objeto' };
+    for (const c of Object.keys(out)) for (const x of D[c] || []) {
+      if (!x || x.exemplo || /T\d/.test(String(x.upd || '')) || (x.hist && x.hist.length) || (c === 'demandas' && lig.has(x.id))) continue;
+      const o = refs[c].filter(Boolean).map(L => L.find(y => y.id === (x.seedId || x.id) && y[chave[c]] === x[chave[c]]) || L.find(y => y[chave[c]] === x[chave[c]])).find(Boolean);
+      if (o && Object.keys(o).every(k => DATAS.has(k) || JSON.stringify(o[k]) === JSON.stringify(x[k]))) out[c].push(x.id);
+    }
+    return out;
+  };
   window.bsEstadoDeExemplo = () => bsEstadoDeExemplo();
   function bsEstadoDeExemplo() {
     const ok = e => BS_EVENTOS_PARTIDA.includes(e.tipo) || (e.dados && e.dados.exemplo === true);
@@ -10348,6 +10365,25 @@ td.bs-acoes{white-space:nowrap;text-align:right}
         BS_D = D;
         registrar('trilha', 'Perfil do mandato alterado', { nome: PM.rotulo }, { de: troca.de, para: PERFIL_ID, exemplo: true, dadosDeExemploRefeitos: true });
         tirarFoto();   // troca de exemplos feita de propósito: a rede de proteção não deve repor os do cargo anterior
+      }
+    } else if (troca && troca.para === PERFIL_ID && troca.ids) {
+      // troca com uso real: só os exemplos intocados do cargo anterior dão lugar aos do novo; o resto fica como está
+      const S = seed(), feitos = {};
+      for (const c of ['demandas', 'proposicoes', 'emendas']) {
+        const fora = new Set(troca.ids[c] || []); if (!fora.size || !Array.isArray(D[c]) || !Array.isArray(S[c])) continue;
+        const resto = D[c].filter(x => !fora.has(x.id)), usados = new Set(resto.map(x => x.id));
+        let prox = Math.max(0, ...resto.map(x => +x.id || 0), ...S[c].map(x => +x.id || 0));
+        const novos = S[c].map(y => {
+          const x = Object.assign(JSON.parse(JSON.stringify(y)), { uid: bsUid(), upd: '' });
+          if (usados.has(x.id)) { x.seedId = x.id; x.id = ++prox; if (c === 'demandas') x.protocolo = `DEM-${String(x.abertura).slice(0, 4)}-${pad(x.id).padStart(4, '0')}`; }
+          return x;
+        });
+        D[c] = [...novos, ...resto]; feitos[c] = { saíram: fora.size, entraram: novos.length };
+      }
+      if (Object.keys(feitos).length) {
+        D.ajustes = D.ajustes || {}; D.ajustes.demandasDia = BS_DEM_DIA;
+        registrar('trilha', 'Migração de dados', { nome: 'Exemplos do novo tipo de mandato' }, { de: troca.de, para: PERFIL_ID, exemplosTrocados: feitos, exemplo: true });
+        tirarFoto(); save();
       }
     }
     let mud = false, trocadas = 0, renovadas = 0, atendRenov = 0; const novo = [];
@@ -15581,13 +15617,18 @@ function trocarPerfil(id) {
     const adm = (D.usuarios || []).find(u => u.perfil === 'Administrador' && u.ativo !== false);
     const comSenha = typeof bsAutenticacao === 'function' && bsAutenticacao() === 'com senha';
     if (!adm || comSenha) { toast('Só o perfil Administrador muda o tipo de mandato. Entre com o login de um Administrador.'); volta(); return; }
-    if (!confirm(`Só o perfil Administrador muda o tipo de mandato.\n\nEntrar como ${adm.nome} (Administrador) e trocar para ${PERFIS_MANDATO[id].rotulo}?\n\nEste navegador já tem registros feitos, então eles continuam como estão. Para ver as demandas de exemplo do novo cargo, use "Restaurar dados de exemplo", no fim do menu.`)) { volta(); return; }
+    if (!confirm(`Só o perfil Administrador muda o tipo de mandato.\n\nEntrar como ${adm.nome} (chefe de gabinete, Administrador nos dados de exemplo) e trocar para ${PERFIS_MANDATO[id].rotulo}?\n\nAs demandas, proposições e emendas de exemplo passam para o novo cargo. O que foi criado ou alterado neste navegador continua como está.`)) { volta(); return; }
     try { sessionStorage.setItem('gm-usuario', adm.id); sessionStorage.setItem('gm-perfil-pedido', id); } catch (e) {}
     location.reload(); return;
   }
   try { localStorage.setItem(PERFIL_KEY, id); } catch (e) {}
   if (exemplo) { try { sessionStorage.setItem('gm-perfil-troca', JSON.stringify({ de: PERFIL_ID, para: id, exemplo: true })); } catch (e) {} }
-  else { registrar('trilha', 'Perfil do mandato alterado', { nome: PERFIS_MANDATO[id].rotulo }, { de: PERFIL_ID, para: id, dadosMantidos: true }); save(); }
+  else {
+    let ids = null; try { ids = typeof window.bsExemplosIntocados === 'function' ? window.bsExemplosIntocados() : null; } catch (e) {}
+    const n = ids ? Object.fromEntries(Object.entries(ids).map(([c, L]) => [c, L.length])) : {};
+    registrar('trilha', 'Perfil do mandato alterado', { nome: PERFIS_MANDATO[id].rotulo }, { de: PERFIL_ID, para: id, dadosMantidos: true, exemplosIntocadosTrocados: n }); save();
+    if (ids) { try { sessionStorage.setItem('gm-perfil-troca', JSON.stringify({ de: PERFIL_ID, para: id, ids })); } catch (e) {} }
+  }
   location.reload();
 }
 function perfilPainel(p) {
@@ -15595,7 +15636,7 @@ function perfilPainel(p) {
   const bt = x => `<button type="button" class="btn ${x.chave === PERFIL_ID ? 'primary' : ''}" data-act="perfil" data-k="${x.chave}" aria-pressed="${x.chave === PERFIL_ID}">${esc(x.rotulo)}</button>`;
   let exemplo = false; try { exemplo = typeof window.bsEstadoDeExemplo === 'function' && !!window.bsEstadoDeExemplo(); } catch (e) {}
   return `<section class="panel"><div class="panel-h"><h2>Tipo de mandato</h2><span class="meta">${esc(PM.casa)}</span></div><div class="panel-b">
-    <p class="note">Define o vocabulário (bairro ou município), os órgãos, os temas das demandas, os tipos de proposição e de emenda e os exemplos. ${exemplo ? 'Como o sistema ainda tem só dados de exemplo, a troca refaz os exemplos para o novo cargo.' : 'Como o sistema já tem uso real, a troca muda os rótulos e as listas, e os registros continuam como estão.'} A troca fica na trilha.</p>
+    <p class="note">Define o vocabulário (bairro ou município), os órgãos, os temas das demandas, os tipos de proposição e de emenda e os exemplos. ${exemplo ? 'Como o sistema ainda tem só dados de exemplo, a troca refaz os exemplos para o novo cargo.' : 'Como o sistema já tem uso real, a troca muda os rótulos e as listas, e as demandas, proposições e emendas de exemplo que ninguém alterou passam para o novo cargo. O que foi criado ou alterado continua como está.'} A troca fica na trilha.</p>
     <div class="perfil-opcoes" role="group" aria-label="Tipo de mandato">${Object.values(PERFIS_MANDATO).map(bt).join('')}</div>
     ${sug && sug !== PERFIL_ID ? `<p class="callout" style="margin-top:12px">O titular escolhido abaixo é ${esc(String(p.cargo).toLowerCase())}. <button type="button" class="linkbtn" data-act="perfil" data-k="${sug}">Usar o perfil ${esc(PERFIS_MANDATO[sug].rotulo)}</button></p>` : ''}
   </div></section>`;
