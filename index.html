@@ -1676,7 +1676,7 @@ function vPainel() {
     <section class="panel"><div class="panel-h"><h2>Aniversariantes de hoje</h2><a href="#aniversariantes">Ver semana</a></div>
       <ul class="rows">${aniv.map(({ c, b }) => `<li><span class="grow"><span class="t">${esc(c.nome)}</span><span class="s">${b.idade} anos · ${esc(c.bairro)} · <span class="mono">${esc(c.telefone)}</span></span></span><button type="button" class="btn sm" data-act="copy-parabens" data-id="${c.id}">Copiar mensagem</button></li>`).join('') || '<li class="empty">Ninguém faz aniversário hoje.</li>'}</ul>
     </section>
-    <section class="panel span-2"><div class="panel-h"><h2>Demandas abertas e resolvidas por mês</h2><a href="#indicadores-demandas">Indicadores</a></div>
+    <section class="panel span-2"><div class="panel-h"><h2>Demandas abertas e resolvidas por mês</h2>${!(window.moduloDesabilitado && window.moduloDesabilitado('indicadores-demandas')) ? '<a href="#indicadores-demandas">Indicadores</a>' : ''}</div>
       <div class="panel-b">${colChart(last12(k => D.demandas.filter(d => d.abertura.startsWith(k)).length, k => D.demandas.filter(d => d.resolvidoEm && d.resolvidoEm.startsWith(k)).length), ['Abertas', 'Resolvidas'])}</div>
     </section>
     <section class="panel span-2"><div class="panel-h"><h2>Atendimentos recentes</h2><span class="meta">Visitas e ligações</span></div>
@@ -3535,7 +3535,7 @@ function vPainel2() {
   const evRow = e => `<li class="click" data-act="open" data-type="evento" data-id="${e.id}"><span class="mono note" style="width:44px">${fT(e.inicio)}</span><span class="grow"><span class="t">${esc(e.titulo)}</span><span class="s">${e.inicio.startsWith(T0) ? 'Hoje' : 'Amanhã'} · ${esc(e.local)}</span></span><span class="chip plain t${evTipoIdx(e.tipo)}">${esc(e.tipo)}</span></li>`;
   return `<div class="wrap">
   <header class="ph"><div><p class="eyebrow">${DIA[TODAY.getDay()]}, ${TODAY.getDate()} de ${MES[TODAY.getMonth()]}</p><h1>${sauda}, ${esc(first(typeof USUARIO !== 'undefined' ? mName(USUARIO) : 'Renata'))}</h1><p class="sub">${atras.length ? `${atras.length} demandas passaram do prazo e ${hojeAm.filter(e => e.inicio.startsWith(T0)).length} compromissos estão marcados para hoje.` : 'Nenhuma demanda atrasada.'}</p></div></header>
-  <div class="qas">${qa('demanda', 'Registrar demanda', 'inbox')}${qa('evento', 'Novo compromisso', 'cal')}${qa('contato', 'Novo contato', 'users')}${qa('disparo', 'Novo disparo', 'msg')}</div>
+  <div class="qas">${qa('demanda', 'Registrar demanda', 'inbox')}${qa('evento', 'Novo compromisso', 'cal')}${qa('contato', 'Novo contato', 'users')}${!(window.moduloDesabilitado && window.moduloDesabilitado('disparos')) ? qa('disparo', 'Novo disparo', 'msg') : qa('tarefa', 'Nova tarefa', 'brief')}</div>
   <section class="kpis">
     <a class="kpi" href="#demandas"><span class="l">Demandas em aberto</span><span class="v">${abertas.length}</span><span class="d ${atras.length ? 'bad' : ''}">${atras.length} com prazo vencido</span></a>
     <a class="kpi" href="#agenda"><span class="l">Compromissos em 7 dias</span><span class="v">${prox.filter(e => e.inicio.slice(0, 10) < fimSem).length}</span><span class="d">${prox[0] ? 'Próximo: ' + fDs(prox[0].inicio) + ', ' + fT(prox[0].inicio) : 'Agenda livre'}</span></a>
@@ -3548,17 +3548,17 @@ function vPainel2() {
     <section class="panel"><div class="panel-h"><h2>Hoje e amanhã</h2><a href="#agenda">Agenda</a></div>
       <ul class="rows">${hojeAm.slice(0, 7).map(evRow).join('') || '<li class="empty">Agenda livre.</li>'}</ul></section>
   </div>
-  <div class="grid-2">
+  <div class="${(!(window.moduloDesabilitado && window.moduloDesabilitado('disparos')) || !(window.moduloDesabilitado && window.moduloDesabilitado('noticias'))) ? 'grid-2' : ''}">
     <section class="panel"><div class="panel-h"><h2>Meu parlamentar</h2><a href="#federal">Ver ficha</a></div>
       <div class="panel-b" style="display:grid;gap:12px">
         <div style="display:flex;gap:12px;align-items:center">${fotoTag(mp, 44)}<div style="min-width:0"><b>${esc(nomeP(mp))}</b><p class="note">${esc(mp.cargo)}${mp.mun ? ' em ' + esc(mp.mun) : ''} · ${esc(mp.partido)}-${esc(mp.uf)} · ${esc(votosP(mp))}${mp.ano ? ' em ' + mp.ano : ''}</p></div><span style="margin-left:auto">${chipSit(mp.sit)}</span></div>
         <div class="news" style="border:1px solid var(--line);border-radius:var(--r)">${mpN.map(n => `<a href="${esc(n.u)}" target="_blank" rel="noopener" style="display:grid;gap:2px;padding:10px 12px;border-top:1px solid var(--line);color:inherit;text-decoration:none"><span style="font-weight:500">${esc(n.t)}</span><span class="m">${esc(n.f)} · ${fD(n.d)}</span></a>`).join('') || '<p class="note" style="padding:10px 12px">Sem notícias recentes.</p>'}</div>
       </div></section>
-    <section class="panel"><div class="panel-h"><h2>Comunicação</h2><a href="#disparos">Disparos</a></div>
+    ${(!(window.moduloDesabilitado && window.moduloDesabilitado('disparos')) || !(window.moduloDesabilitado && window.moduloDesabilitado('noticias'))) ? `<section class="panel"><div class="panel-h"><h2>Comunicação</h2><a href="#disparos">Disparos</a></div>
       <ul class="rows">${disp.map(d => `<li class="click" data-act="open" data-type="disparo" data-id="${d.id}"><span class="grow"><span class="t">${esc(d.nome)}</span><span class="s">${esc(d.publico)} · ${fN(d.enviados)} de ${fN(d.total)} enviados</span></span>${chip(d.status)}</li>`).join('')}
-        <li class="click" data-act="go" data-k="noticias"><span class="grow"><span class="t">Notícias monitoradas</span><span class="s">${naoLidas.length} não lidas · ${naoLidas[0] ? esc(naoLidas[0].titulo) : ''}</span></span><span class="note">Abrir</span></li></ul></section>
+        <li class="click" data-act="go" data-k="noticias"><span class="grow"><span class="t">Notícias monitoradas</span><span class="s">${naoLidas.length} não lidas · ${naoLidas[0] ? esc(naoLidas[0].titulo) : ''}</span></span><span class="note">Abrir</span></li></ul></section>` : ''}
   </div>
-  <section class="panel"><div class="panel-h"><h2>Demandas abertas e resolvidas por mês</h2><a href="#indicadores-demandas">Indicadores</a></div>
+  <section class="panel"><div class="panel-h"><h2>Demandas abertas e resolvidas por mês</h2>${!(window.moduloDesabilitado && window.moduloDesabilitado('indicadores-demandas')) ? '<a href="#indicadores-demandas">Indicadores</a>' : ''}</div>
     <div class="panel-b">${colChart(last12(k => D.demandas.filter(d => d.abertura.startsWith(k)).length, k => D.demandas.filter(d => d.resolvidoEm && d.resolvidoEm.startsWith(k)).length), ['Abertas', 'Resolvidas'])}</div></section>
   <div class="grid-2">
     <section class="panel"><div class="panel-h"><h2>Situação das demandas</h2><span class="meta">${D.demandas.length} no total</span></div><div class="panel-b">${bars(D_STATUS.map(s => ({ l: s, v: D.demandas.filter(d => d.status === s).length, c: CLS[s] || 'muted' })))}</div></section>
@@ -15718,4 +15718,93 @@ function perfilPainel(p) {
   document.title = vocabTxt(document.title, true);
 })();
 </script>
+<!-- bloco:v28-modulos -->
+<script id="modulos">
+/* v28: módulos desabilitados. O gabinete usa no dia a dia o que está no menu; estas telas saem do menu, das áreas e
+   dos contadores, sem apagar nenhum dado. O Administrador reativa cada uma em Configurações › Gabinete (fica na trilha). */
+(() => {
+  const MOD_OFF = {
+    ligacoes: 'O andamento da demanda já registra os contatos por telefone.',
+    captacao: 'Formulários públicos precisam de servidor para receber as inscrições.',
+    'indicadores-demandas': 'Os números principais já estão no Painel e nos Relatórios.',
+    caixa: 'Caixa de entrada simulada: não há conexão real com WhatsApp, e-mail ou redes.',
+    rede: 'Rede de indicações: análise de campanha, pouco usada no gabinete.',
+    mapa: 'Mapa da base: depende de endereços completos dos contatos.',
+    duplicados: 'Conferência ocasional; volta quando houver importação grande de contatos.',
+    'indicadores-contatos': 'Os números principais já estão no Painel e nos Relatórios.',
+    curriculos: 'Banco de currículos: fora do atendimento do gabinete.',
+    disparos: 'Envio em massa simulado: não há conexão real com o WhatsApp.',
+    noticias: 'Notícias de exemplo: não há busca real na imprensa.',
+    grupos: 'Grupos de WhatsApp simulados.',
+    'wa-contatos': 'Contatos de WhatsApp simulados.',
+    automacoes: 'Automações simuladas: não há envio real.',
+    canais: 'Canais simulados: não há conexão real.',
+    comparar: 'Comparação de candidaturas: análise eleitoral, fora do uso institucional.',
+    eleitorado: 'Perfil do eleitorado: análise eleitoral, fora do uso institucional.',
+    resultados: 'Município de exemplo com votos fictícios.',
+    financeiro: 'Controle financeiro: fora do atendimento; a cota parlamentar fica no Meu parlamentar.',
+    'despesas-fixas': 'Controle financeiro: fora do atendimento.',
+    'orcamento-federal': 'Consulta ampla de emendas federais; as do mandato ficam em Emendas do mandato e na Carteira.',
+    'extrato-bairro': 'Coberto pelos Relatórios por município.',
+    drive: 'Arquivos de exemplo: não há armazenamento real.',
+    novidades: 'Lista de versões do protótipo.'
+  };
+  const ativos = () => { try { return new Set((D.ajustes && D.ajustes.modulosAtivos) || []); } catch (e) { return new Set(); } };
+  const off = k => Object.prototype.hasOwnProperty.call(MOD_OFF, k) && !ativos().has(k);
+  window.moduloDesabilitado = off;
+  const guardadas = [];   // áreas que ficaram sem nenhuma tela ativa, com a posição de origem
+  function aplicar() {
+    for (const g of guardadas.splice(0)) AREAS.splice(Math.min(g.i, AREAS.length), 0, g.a);
+    for (const a of AREAS) {
+      const todas = a._todas || [];
+      for (const k of a.p) if (!todas.includes(k)) { const i = a.p.indexOf(k), ant = a.p[i - 1], j = ant ? todas.indexOf(ant) : -1; todas.splice(j + 1, 0, k); }
+      a._todas = todas;
+      a.p.splice(0, a.p.length, ...todas.filter(k => !off(k)));
+    }
+    for (let i = AREAS.length - 1; i >= 0; i--) if (!AREAS[i].p.length) guardadas.unshift({ i, a: AREAS.splice(i, 1)[0] });
+  }
+  // tela e contador: aberta pelo endereço, mostra o aviso em vez da tela
+  for (const k of Object.keys(MOD_OFF)) {
+    const R = ROUTES[k]; if (!R) continue;
+    const r0 = R.r, n0 = R.n;
+    R.r = function () { return off(k) ? vDesab(k) : r0.apply(this, arguments); };
+    if (n0) R.n = function () { return off(k) ? '' : n0.apply(this, arguments); };
+  }
+  function vDesab(k) {
+    return `<div class="wrap">${head(ROUTES[k].t, 'Módulo desabilitado')}<section class="panel"><div class="panel-b">
+      <p>${esc(MOD_OFF[k])}</p>
+      <p class="note">Os dados continuam guardados. ${ehAdmin() ? '' : 'Só o Administrador reativa módulos.'}</p>
+      <p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${ehAdmin() ? `<button type="button" class="btn primary" data-act="mod-liga" data-k="${esc(k)}">Reativar ${esc(ROUTES[k].t)}</button>` : ''}<a class="btn" href="#painel">Ir para o Painel</a></p>
+    </div></section></div>`;
+  }
+  function painelModulos() {
+    const L = Object.keys(MOD_OFF).filter(k => ROUTES[k] && !(PM.ocultas || []).includes(k));
+    const adm = ehAdmin(), A = ativos();
+    return `<section class="panel" id="modulos"><div class="panel-h"><h2>Módulos</h2><span class="meta">${L.filter(k => !A.has(k)).length} desabilitados</span></div><div class="panel-b">
+      <p class="note">Para manter o sistema simples, estas telas ficam fora do menu. Nada é apagado: ao reativar, a tela volta com os dados que já tinha.${adm ? '' : ' Só o Administrador muda esta lista.'}</p>
+      <div class="mod-lista">${L.map(k => `<label class="mod-it"><input type="checkbox" data-act="mod-toggle" data-k="${esc(k)}" ${A.has(k) ? 'checked' : ''} ${adm ? '' : 'disabled'}><span><b>${esc(ROUTES[k].t)}</b> <span class="note">${esc(ROUTES[k].g || '')}</span><br><span class="note">${esc(MOD_OFF[k])}</span></span></label>`).join('')}</div>
+    </div></section>`;
+  }
+  const css = document.createElement('style');
+  css.textContent = `.mod-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;margin-top:12px}
+.mod-it{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);cursor:pointer;line-height:1.4}
+.mod-it input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--accent)}
+.mod-it:has(input:disabled){cursor:default}`;
+  document.head.appendChild(css);
+  if (ROUTES.gabinete) { const g0 = ROUTES.gabinete.r; ROUTES.gabinete.r = function () { const h = g0.apply(this, arguments); const i = h.lastIndexOf('</div>'); return i > 0 ? h.slice(0, i) + painelModulos() + h.slice(i) : h + painelModulos(); }; }
+  function mudar(k, liga) {
+    if (!ehAdmin()) { toast('Só o Administrador reativa ou desabilita módulos.'); render(); return; }
+    D.ajustes = D.ajustes || {};
+    const A = ativos(); if (liga) A.add(k); else A.delete(k);
+    D.ajustes.modulosAtivos = [...A];
+    registrar('trilha', liga ? 'Módulo reativado' : 'Módulo desabilitado', { nome: ROUTES[k].t }, { rota: k });
+    save(); toast(`${ROUTES[k].t} ${liga ? 'reativado' : 'desabilitado'}`); render();
+  }
+  document.addEventListener('change', e => { const t = e.target; if (t && t.dataset && t.dataset.act === 'mod-toggle') mudar(t.dataset.k, t.checked); });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act="mod-liga"]'); if (b) mudar(b.dataset.k, true); });
+  const _r = render; render = function () { aplicar(); return _r.apply(this, arguments); }; window.render = render;
+  render();
+})();
+</script>
+<!-- /bloco:v28-modulos -->
 </body></html>
