@@ -11459,6 +11459,22 @@ td.bs-acoes{white-space:nowrap;text-align:right}
 .dm-toggles .btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .dm-sig{margin:0 4px 2px;font-size:11.5px;line-height:1.35;color:var(--muted)}
 .dm-kanban{min-width:0}
+/* quadro de demandas na largura toda da área de conteúdo: as 7 colunas cabem sem rolagem lateral a partir de ~1150px de área */
+#view .wrap:has(> .dm-kanban){max-width:none;margin-inline:0}
+.dm-kanban .kanban{grid-auto-columns:minmax(140px,1fr)}
+.dm-kanban .kcol,.dm-kanban .kcards,.dm-kanban .kcard{min-width:0}
+.dm-kanban .kcards,.dm-kanban .kcard{grid-template-columns:minmax(0,1fr)}
+.dm-kanban .kcard{container-type:inline-size}
+.dm-kanban .kcard .t{overflow-wrap:break-word;hyphens:auto}
+/* cartão estreito (tela de notebook): as linhas de baixo quebram em duas em vez de cortar com reticências */
+@container (max-width:200px){
+  .dm-kanban .dm-card .m{flex-wrap:wrap;row-gap:2px;column-gap:6px}
+  .dm-kanban .dm-card .m > span{white-space:normal;overflow:visible;text-overflow:clip}
+  .dm-kanban .dm-card .dm-quem{white-space:normal}
+  .dm-kanban .kcard .t{font-size:13px}
+}
+.dm-kanban .dm-card > .m:first-child{flex-wrap:wrap;row-gap:4px}
+.dm-kanban .dm-card > .m:first-child .mono{overflow:visible}
 .dm-kanban .kcard{border-left-width:4px}
 .dm-kanban .kcard:has(.dm-card[data-pri="Alta"]){border-left-color:var(--crit)}
 .dm-kanban .kcard:has(.dm-card[data-pri="Média"]){border-left-color:var(--warn)}
@@ -11683,7 +11699,7 @@ body[data-theme="suave"] .dm-calc > div{border-radius:12px}
           <span class="count">${fN(items.length)} ${items.length === 1 ? 'demanda' : 'demandas'}</span>
         </div>
         <div class="dm-legend" aria-label="Legenda dos desfechos"><span>Desfechos:</span><span><i class="ok"></i>Atendida</span><span><i class="crit"></i>Negada</span><span><i></i>Encerrada</span></div>
-        ${vivas.length ? `<div class="dm-kanban">${kb}</div>` : `<div class="panel"><div class="panel-b"><p class="note">Nenhuma demanda registrada ainda. Use "Registrar demanda" para abrir o primeiro protocolo.</p></div></div>`}`;
+        ${vivas.length ? `<div class="dm-kanban" lang="pt-BR">${kb}</div>` : `<div class="panel"><div class="panel-b"><p class="note">Nenhuma demanda registrada ainda. Use "Registrar demanda" para abrir o primeiro protocolo.</p></div></div>`}`;
     } else {
       const lt = ui('dem-lista');
       let rows = vivas;
