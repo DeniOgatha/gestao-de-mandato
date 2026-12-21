@@ -3497,7 +3497,7 @@ Object.assign(ROUTES.painel, { t: 'Painel' });
 ROUTES['indicadores-demandas'].t = 'Indicadores';
 ROUTES['indicadores-contatos'].t = 'Indicadores';
 ROUTES['orcamento-federal'].t = 'Emendas federais';
-ROUTES.emendas.t = 'Emendas do mandato';
+ROUTES.emendas.t = 'Execução na CGU';
 ROUTES.mapa.t = 'Mapa da base';
 ROUTES['wa-contatos'].t = 'Contatos no WhatsApp';
 { // reordena ROUTES pela ordem das áreas e grava a área como grupo (aparece no sobretítulo)
@@ -3627,7 +3627,7 @@ const PAGE_DESC = {
   painel: 'Resumo do dia, prazos e agenda', agenda: 'Compromissos em mês, semana ou lista', tarefas: 'Quadro de tarefas da equipe',
   demandas: 'Pedidos da população por protocolo', visitas: 'Quem passou pelo gabinete', ligacoes: 'Chamadas recebidas e feitas', captacao: 'Formulários públicos de cadastro', 'indicadores-demandas': 'Volume, temas e tempo de resposta',
   gabinete: 'Parlamentar deste gabinete', federal: 'Ficha do parlamentar deste gabinete', proposicoes: 'Projetos e requerimentos do mandato', parlamentares: 'Candidatos de 2026 com mandato no Congresso',
-  emendas: 'Emendas do mandato e sua execução', 'orcamento-federal': 'Emendas federais e pagamentos',
+  emendas: 'Emendas reais do titular no Portal da Transparência (CGU)', 'orcamento-federal': 'Emendas federais e pagamentos',
   contatos: 'Eleitores, lideranças e parceiros', rede: 'Quem indicou quem', mapa: 'Contatos e demandas por bairro', etiquetas: 'Segmentos da base', duplicados: 'Unir registros repetidos', aniversariantes: 'Parabéns do dia e da semana', 'indicadores-contatos': 'Crescimento e perfil da base',
   disparos: 'Campanhas de mensagens', noticias: 'Termos monitorados na imprensa', grupos: 'Grupos de WhatsApp', 'wa-contatos': 'Conversas cruzadas com a base', automacoes: 'Parabéns e respostas automáticas', canais: 'Números conectados',
   'senado-2026': 'Resultado oficial da eleição ao Senado', 'mapa-votos': 'Votos por bairro', comparar: 'Duas a cinco candidaturas lado a lado', eleitorado: 'Eleitores por local e seção', resultados: 'Simulação de eleição municipal',
@@ -3877,7 +3877,7 @@ function emdRec() {
 }
 
 function vEmendasReal() {
-  const T = 'Emendas do mandato';
+  const T = 'Execução na CGU';
   if (!EMD) return carregando(T);
   const p = pBySq[meuSq()], nome = nomeP(p), A = EMD.aut[p.sq], L = emdLista(p.sq);
   const troca = `<a class="btn" href="#gabinete">Trocar em Configurações</a>`;
@@ -10570,6 +10570,16 @@ td.bs-acoes{white-space:nowrap;text-align:right}
 <!-- bloco:v22-emendas -->
 <style>
 .cart-qbar{margin:0 0 12px}
+.cart-ck{display:inline-flex;align-items:center;gap:6px;min-height:36px;font-size:13px;color:var(--fg);cursor:pointer;white-space:nowrap}
+.cart-ck input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.cart-explica{margin:0;padding:10px 14px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r);background:var(--surface);font-size:13px;line-height:1.5;max-width:none}
+#view .wrap.cart-wrap{max-width:none;margin-inline:0}
+.cart-wrap .kanban{grid-auto-columns:minmax(140px,1fr)}
+.cart-wrap .kanban .kcol,.cart-wrap .kanban .kcards,.cart-wrap .kanban .kcard{min-width:0}
+.cart-wrap .kanban .kcards,.cart-wrap .kanban .kcard{grid-template-columns:minmax(0,1fr)}
+.cart-wrap .kanban .cart-ben{overflow-wrap:break-word}
+.cart-wrap .kanban .kcol header{flex-wrap:wrap;row-gap:2px}
+.cart-wrap .kanban .kcol header > .num{margin-left:auto}
 .cart-qbar .search{flex:1 1 200px;min-width:170px}
 /* v22: carteira de emendas. Só tokens do protótipo; nada de cor fixa. */
 .cart-grupo{grid-column:1/-1;margin:10px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -10916,7 +10926,8 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       && fs.every(f => !st.f[f.key] || f.key === 'canc' || f.test(x, st.f[f.key])));
     const barra = `<div class="toolbar cart-qbar" role="search">
       <input class="search" type="search" id="cart-qq" value="${esc(st.q || '')}" placeholder="Buscar emenda" aria-label="Buscar emenda no quadro">
-      ${fs.map(f => `<select data-cart-qf="${esc(f.key)}" aria-label="${esc(f.label)}"><option value="">${esc(f.label)}: todos</option>${f.options.map(op => { const [v, l] = Array.isArray(op) ? op : [op, op]; return `<option value="${esc(v)}" ${String(st.f[f.key] || '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`).join('')}
+      ${fs.filter(f => f.options.length !== 1).map(f => `<select data-cart-qf="${esc(f.key)}" aria-label="${esc(f.label)}"><option value="">${esc(f.label)}: todos</option>${f.options.map(op => { const [v, l] = Array.isArray(op) ? op : [op, op]; return `<option value="${esc(v)}" ${String(st.f[f.key] || '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`).join('')}
+      ${fs.filter(f => f.options.length === 1).map(f => `<label class="cart-ck"><input type="checkbox" data-cart-qf="${esc(f.key)}" ${st.f[f.key] ? 'checked' : ''}>${esc(f.options[0][1].replace(/^Com saldo/, 'Só com saldo').replace(/^O que cobrar/, 'Só o que cobrar'))}</label>`).join('')}
       <span class="count"><b>${fN(out.length)}</b> de ${fN(base.length)}</span></div>`;
     return { lista: out, barra };
   };
@@ -10947,13 +10958,13 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     });
     if (!ed) k = k.replace(/ data-drop="cart"/g, '').replace(/draggable="true"/g, 'draggable="false"');
     return `${tabs}
-      ${F && F.nota ? `<p class="note cart-nota"><b>${esc(F.nome)}.</b> ${esc(F.nota)}</p>` : ''}
+      ${F && F.nota ? `<p class="cart-nota cart-explica"><b>${esc(F.nome)}.</b> ${esc(F.nota)}</p>` : ''}
       ${laneImp}${laneFora}
       ${its.length ? '' : `<p class="callout info">Nenhuma emenda deste tipo na carteira.${ed ? ' Use "Nova emenda" para cadastrar uma já neste fluxo.' : ''}</p>`}
       ${k}`;
   };
   const vCarteira = () => {
-    if (!Array.isArray(D.carteira)) return `<div class="wrap">${head('Carteira de emendas', 'Os dados da carteira ainda não foram preparados.')}</div>`;
+    if (!Array.isArray(D.carteira)) return `<div class="wrap">${head('Emendas', 'Os dados da carteira ainda não foram preparados.')}</div>`;
     const st = ui('cart', { modo: bsPref('cart-modo') || 'quadro', tipo: '' });
     const V = vivas(), A = V.filter(bsEmendaAtiva), tot = bsTotais(A);
     const nCobrar = new Set(bsCobrar().filter(c => c.coll === 'carteira').map(c => c.x.id)).size;
@@ -10969,17 +10980,17 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     </section>
     <p class="note">${PM.id === 'federal' || A.some(x => x.codCgu) ? `Nas emendas ligadas ao Portal da Transparência, empenhado e pago vêm da CGU${EMD === null && A.some(x => x.codCgu) ? ' (carregando)' : ''}. Nas outras, vêm dos empenhos e pagamentos lançados ou do valor digitado.` : 'Empenhado e pago vêm dos empenhos e pagamentos lançados ou do valor digitado.'} Emendas canceladas ou remanejadas ficam fora dos totais.</p>`;
     if (!V.length && !(D.carteira || []).length) {
-      return `<div class="wrap cart-wrap">${head('Carteira de emendas', 'Do recurso indicado à obra entregue.')}
+      return `<div class="wrap cart-wrap">${head('Emendas', 'Do recurso indicado à obra entregue.')}
         <section class="panel"><div class="panel-b cart-vazio">
           <h2>A carteira está vazia</h2>
-          <p class="note">Aqui o gabinete acompanha cada emenda: etapa, empenhos, pagamentos, obra e o que cobrar de quem. Cadastre uma emenda nova${PM.id === 'federal' ? ' ou abra uma emenda em <a href="#emendas">Emendas do mandato</a> e use "Acompanhar na carteira"' : ''}.</p>
+          <p class="note">Aqui o gabinete acompanha cada emenda: etapa, empenhos, pagamentos, obra e o que cobrar de quem. Cadastre uma emenda nova${PM.id === 'federal' ? ' ou abra uma emenda em <a href="#emendas">Execução na CGU</a> e use "Acompanhar na carteira"' : ''}.</p>
           ${ed ? newBtn('cart', 'Nova emenda') : ''}
         </div></section></div>`;
     }
     let corpo;
     if (st.modo === 'lista') corpo = vLista();
     else { const qf = quadroFiltrar(V); corpo = qf.barra + vQuadro(tipoAtivo(st, qf.lista.length ? qf.lista : A), qf.lista); }
-    return `<div class="wrap cart-wrap">${head('Carteira de emendas', sub, acoes)}${strip}${corpo}</div>`;
+    return `<div class="wrap cart-wrap">${head('Emendas', sub, acoes)}${st.modo === 'lista' ? strip : ''}${corpo}</div>`;
   };
   if (!ROUTES.carteira) {
     ROUTES.carteira = { t: 'Carteira', g: (AREAS.find(a => a.k === 'rec') || {}).t || 'Recursos', r: vCarteira };
@@ -10987,6 +10998,8 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     PAGE_DESC.carteira = 'Acompanhamento das emendas, do indicado à obra entregue';
   }
   ROUTES.carteira.r = vCarteira;
+  ROUTES.carteira.t = 'Emendas';
+  { const Ar = AREAS.find(a => a.k === 'rec'); if (Ar && Ar.p.includes('carteira')) { Ar.p.splice(Ar.p.indexOf('carteira'), 1); Ar.p.unshift('carteira'); } }   // Emendas (carteira) é a primeira tela de Recursos
   ROUTES.carteira.n = () => { try { return new Set(bsCobrar().filter(c => c.coll === 'carteira').map(c => c.x.id)).size || ''; } catch (e) { return ''; } };
 
   /* ---------- ficha ---------- */
@@ -11467,7 +11480,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   });
   document.addEventListener('change', e => {
     const t = e.target;
-    if (t && t.dataset && t.dataset.cartQf) { const st = ui('cart-quadro', { q: '', f: {} }); if (!st.f) st.f = {}; st.f[t.dataset.cartQf] = t.value; render(); const n = document.querySelector(`[data-cart-qf="${t.dataset.cartQf}"]`); if (n) n.focus(); return; }
+    if (t && t.dataset && t.dataset.cartQf) { const st = ui('cart-quadro', { q: '', f: {} }); if (!st.f) st.f = {}; st.f[t.dataset.cartQf] = t.type === 'checkbox' ? (t.checked ? '1' : '') : t.value; render(); const n = document.querySelector(`[data-cart-qf="${t.dataset.cartQf}"]`); if (n) n.focus(); return; }
     if (t.classList && t.classList.contains('cart-dist-ck')) {
       const s = ui('cart-dist'); s.sel = s.sel.filter(n => n !== t.value); if (t.checked) s.sel.push(t.value);
       const x = item(s.id); if (x) distAtualizar(x);
@@ -13119,7 +13132,7 @@ body[data-theme="industrial"] .rd-calc .l,body[data-theme="industrial"] .rd-chec
       ['Backup e importação', 'Como juntar o trabalho de várias pessoas?', 'Cada pessoa baixa o backup do próprio navegador. Quem consolida importa os arquivos um a um com a opção Juntar. Quando o mesmo registro foi alterado em dois lugares, fica a alteração mais recente.'],
       ['Carteira de emendas', 'Por que cada tipo de emenda tem etapas diferentes?', PM.id === 'federal' ? 'Saúde fundo a fundo, transferência especial, finalidade definida, bancada, comissão e pleito extra seguem caminhos diferentes no governo. O quadro mostra as etapas do tipo escolhido, na ordem em que acontecem.' : `A ${PM.id === 'vereador' ? 'emenda impositiva municipal' : 'emenda individual à LOA estadual'} e o pleito ao Executivo seguem caminhos diferentes: a primeira tem execução obrigatória pelo orçamento, o segundo depende de negociação. O quadro mostra as etapas do tipo escolhido, na ordem em que acontecem.`],
       ['Carteira de emendas', 'O que é a etapa final e o impedimento técnico?', 'A etapa final é a última do fluxo: a emenda está concluída e sai das cobranças. Impedimento técnico vale para qualquer tipo e indica que a execução travou por um problema que precisa de solução.'],
-      ...(PM.id !== 'federal' ? [] : [['Carteira de emendas', 'Como ligo uma emenda da carteira à emenda real da CGU?', 'Na ficha da emenda real, em Emendas do mandato, use "Acompanhar na carteira". O sistema cria o acompanhamento vazio, já ligado. A partir daí, empenhado e pago vêm do Portal da Transparência.']]),
+      ...(PM.id !== 'federal' ? [] : [['Carteira de emendas', 'Como ligo uma emenda da carteira à emenda real da CGU?', 'Na ficha da emenda real, em Execução na CGU, use "Acompanhar na carteira". O sistema cria o acompanhamento vazio, já ligado. A partir daí, empenhado e pago vêm do Portal da Transparência.']]),
       ['Carteira de emendas', 'Como registro empenhos e pagamentos?', 'Na ficha da emenda (depois de salva), use os quadros de empenhos e pagamentos. Cada linha leva número do documento, data e valor. A partir do primeiro lançamento, empenhado e pago passam a ser a soma das linhas.'],
       ['Carteira de emendas', 'Posso colar várias notas de uma vez?', 'Pode. Copie as linhas da planilha ou do sistema do governo e cole no campo de lançamentos. O sistema lê número, data e valor e avisa quais linhas não conseguiu entender.'],
       ['Carteira de emendas', 'Lancei um valor errado. Como corrijo?', 'Use o estorno no lançamento, com uma justificativa. O lançamento continua no histórico, marcado como estornado, e sai da soma.'],
@@ -15779,7 +15792,7 @@ function perfilPainel(p) {
     resultados: 'Município de exemplo com votos fictícios.',
     financeiro: 'Controle financeiro: fora do atendimento; a cota parlamentar fica no Meu parlamentar.',
     'despesas-fixas': 'Controle financeiro: fora do atendimento.',
-    'orcamento-federal': 'Consulta ampla de emendas federais; as do mandato ficam em Emendas do mandato e na Carteira.',
+    'orcamento-federal': 'Consulta ampla de emendas federais; as do titular ficam em Emendas e em Execução na CGU.',
     'extrato-bairro': 'Coberto pelos Relatórios por município.',
     drive: 'Arquivos de exemplo: não há armazenamento real.',
     novidades: 'Lista de versões do protótipo.'
