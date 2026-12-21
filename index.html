@@ -15575,9 +15575,15 @@ function trocarPerfil(id) {
   let exemplo = false;
   try { exemplo = typeof window.bsEstadoDeExemplo === 'function' && !!window.bsEstadoDeExemplo(); } catch (e) {}
   if (!exemplo && typeof ehAdmin === 'function' && !ehAdmin()) {
-    toast('Só o perfil Administrador muda o tipo de mandato.');
-    const sel = document.getElementById('perfil-sel'); if (sel) sel.value = PERFIL_ID;
-    return;
+    // sem login com senha, quem usa a aba é escolhido no topo: oferece entrar como o Administrador, e a troca é feita
+    // já com ele na aba (fica na trilha em nome dele). Com senha, só o login do Administrador.
+    const volta = () => { const sel = document.getElementById('perfil-sel'); if (sel) sel.value = PERFIL_ID; };
+    const adm = (D.usuarios || []).find(u => u.perfil === 'Administrador' && u.ativo !== false);
+    const comSenha = typeof bsAutenticacao === 'function' && bsAutenticacao() === 'com senha';
+    if (!adm || comSenha) { toast('Só o perfil Administrador muda o tipo de mandato. Entre com o login de um Administrador.'); volta(); return; }
+    if (!confirm(`Só o perfil Administrador muda o tipo de mandato.\n\nEntrar como ${adm.nome} (Administrador) e trocar para ${PERFIS_MANDATO[id].rotulo}?\n\nEste navegador já tem registros feitos, então eles continuam como estão. Para ver as demandas de exemplo do novo cargo, use "Restaurar dados de exemplo", no fim do menu.`)) { volta(); return; }
+    try { sessionStorage.setItem('gm-usuario', adm.id); sessionStorage.setItem('gm-perfil-pedido', id); } catch (e) {}
+    location.reload(); return;
   }
   try { localStorage.setItem(PERFIL_KEY, id); } catch (e) {}
   if (exemplo) { try { sessionStorage.setItem('gm-perfil-troca', JSON.stringify({ de: PERFIL_ID, para: id, exemplo: true })); } catch (e) {} }
@@ -15602,6 +15608,8 @@ function perfilPainel(p) {
   if (msel && !document.getElementById('perfil-sel'))
     msel.insertAdjacentHTML('beforebegin', `<label class="perfil-sw" title="Tipo de mandato do gabinete"><span class="pre">Mandato</span><select id="perfil-sel" aria-label="Tipo de mandato">${opts}</select></label>`);
   document.addEventListener('change', e => { if (e.target && e.target.id === 'perfil-sel') trocarPerfil(e.target.value); });
+  // troca pedida por quem não era Administrador e entrou como um: conclui depois da recarga, já com ele na aba
+  try { const ped = sessionStorage.getItem('gm-perfil-pedido'); sessionStorage.removeItem('gm-perfil-pedido'); if (ped && typeof ehAdmin === 'function' && ehAdmin()) setTimeout(() => trocarPerfil(ped), 0); } catch (e) {}
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act="perfil"]'); if (b) { e.preventDefault(); e.stopPropagation(); trocarPerfil(b.dataset.k); } }, true);
 
   // vocabulário de tela (deputados: município no lugar de bairro). Não mexe em campos de texto, em telas de dados
