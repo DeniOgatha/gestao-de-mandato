@@ -5658,6 +5658,9 @@ button.user:hover{background:var(--surface-2)}
 .av-st.ok{color:var(--ok)} .av-st.info{color:var(--info)} .av-st.warn{color:var(--warn)}
 body.kiosk .avisos{display:none}
 @media (max-width:640px){.avisos{left:16px;right:16px;width:auto}}
+/* com a ficha ou o formulário aberto, o aviso vai para a esquerda para não cobrir o botão Salvar; no celular, o sino segue mostrando */
+body:has(#drawer:not([hidden])) .avisos{right:auto;left:calc(16px + env(safe-area-inset-left,0px))}
+@media (max-width:900px){body:has(#drawer:not([hidden])) .avisos{display:none}}
 `;
 document.head.appendChild(avCss);
 render();
@@ -8526,6 +8529,52 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     return b;
   })();
   const BS_IMPEDIMENTO = 'Impedimento técnico';
+
+  // emendas de exemplo além das 4 do núcleo: o quadro mostra todas as etapas com algum recurso, conforme o cargo
+  function bsEmendasExtra({ cart, d, lanc, man }) {
+    const cod = n => ({ codigo: `EX-2026-${String(n).padStart(3, '0')}`, numEmenda: `EX-${String(n).padStart(4, '0')}`, exercicio: 'LOA 2026' });
+    const nota = (n, a, t) => [man(d(n), 'Contato ou conversa', a, t)];
+    if (PM.id === 'federal') {
+      cart(Object.assign(cod(5), { tipo: 'saude', orgao: 'MS', area: 'Saúde', gnd: BS_GND[0], municipio: 'Campo Sereno', beneficiario: 'Fundo Municipal de Saúde de Campo Sereno', objeto: 'Exemplo: custeio da média e alta complexidade no hospital municipal.', indicado: 300000, situacao: 'Indicada', criadoEm: d(-12), proxVerif: d(6), proximo: 'Pedir à secretaria que cadastre a proposta no sistema do ministério.' }), [], [], nota(-9, 2, 'Exemplo: indicação comunicada à secretária de Saúde por telefone.'));
+      cart(Object.assign(cod(6), { tipo: 'saude', orgao: 'MS', area: 'Saúde', gnd: BS_GND[0], municipio: 'Vale Serena (exemplo)', beneficiario: 'Fundo Municipal de Saúde de Vale Serena (exemplo)', objeto: 'Exemplo: custeio do centro de especialidades e do transporte de pacientes.', indicado: 180000, situacao: 'Cadastro da proposta no InvestSUS', criadoEm: d(-35), proxVerif: d(-1), proximo: 'Cobrar o número da proposta cadastrada.' }), [], [], nota(-20, 3, 'Exemplo: a secretaria informou que vai cadastrar a proposta até o fim do mês.'));
+      cart(Object.assign(cod(7), { tipo: 'saude', orgao: 'MS', area: 'Saúde', gnd: BS_GND[0], municipio: 'Campo Sereno', beneficiario: 'Fundo Municipal de Saúde de Campo Sereno', objeto: 'Exemplo: compra de medicamentos da farmácia básica.', indicado: 200000, situacao: 'Repasse ao fundo municipal', criadoEm: d(-150), proxVerif: d(25) }), [lanc('2026NE000412', d(-70), 200000, 3)], [lanc('2026OB000533', d(-21), 200000, 3)], []);
+      cart(Object.assign(cod(8), { tipo: 'especial', area: 'Mobilidade', gnd: BS_GND[1], municipio: 'Campo Sereno', beneficiario: 'Prefeitura de Campo Sereno', objeto: 'Exemplo: recapeamento das avenidas do centro e sinalização.', indicado: 350000, situacao: 'Plano de trabalho enviado (Transferegov)', criadoEm: d(-28), proxVerif: d(9), proximo: 'Acompanhar a análise do plano de trabalho.' }), [], [], nota(-11, 2, 'Exemplo: a prefeitura enviou o plano de trabalho; prazo de análise de 30 dias.'));
+      cart(Object.assign(cod(9), { tipo: 'especial', area: 'Esporte e lazer', gnd: BS_GND[1], municipio: 'Vale Serena (exemplo)', beneficiario: 'Prefeitura de Vale Serena (exemplo)', objeto: 'Exemplo: construção de praça com academia ao ar livre e iluminação.', indicado: 250000, situacao: 'Depósito na conta específica', criadoEm: d(-130), proxVerif: d(14) }), [lanc('2026NE000287', d(-60), 250000, 3)], [lanc('2026OB000301', d(-8), 250000, 3)], nota(-8, 4, 'Exemplo: depósito confirmado na conta da emenda; prefeitura vai abrir a licitação.'));
+      cart(Object.assign(cod(10), { tipo: 'finalidade', orgao: 'FNDE', area: 'Educação', gnd: BS_GND[1], municipio: 'Vale Serena (exemplo)', beneficiario: 'Prefeitura de Vale Serena (exemplo)', objeto: 'Exemplo: aquisição de ônibus escolar para a zona rural.', indicado: 480000, situacao: 'Instrumento assinado', instrumento: 'Termo de compromisso de exemplo', vigIni: d(-40), vigFim: d(325), criadoEm: d(-200), proxVerif: d(12) }), [lanc('2026NE000198', d(-45), 480000, 3)], [], []);
+      cart(Object.assign(cod(11), { tipo: 'comissao', area: 'Agricultura', gnd: BS_GND[1], municipio: 'Campo Sereno', beneficiario: 'Prefeitura de Campo Sereno', objeto: 'Exemplo: patrulha mecanizada para estradas vicinais (trator, grade e caçamba).', indicado: 900000, situacao: 'Proposta aceita pelo órgão', criadoEm: d(-90), proxVerif: d(-3), proximo: 'Confirmar se o empenho entra ainda neste exercício.', responsavel: 4 }), [], [], nota(-15, 1, 'Exemplo: o presidente da comissão confirmou o destino na ata.'));
+      cart(Object.assign(cod(12), { tipo: 'pleito', area: 'Assistência social', gnd: BS_GND[1], municipio: 'Vale Serena (exemplo)', beneficiario: 'Prefeitura de Vale Serena (exemplo)', objeto: 'Exemplo: pedido de veículo para o conselho tutelar pelo programa do ministério.', indicado: 160000, situacao: 'Em avaliação no ministério', criadoEm: d(-25), proxVerif: d(4), proximo: 'Ligar para a assessoria do órgão e saber o resultado da seleção.' }), [], [], nota(-6, 3, 'Exemplo: ofício protocolado; o programa divulga a lista de selecionados em janeiro.'));
+      return;
+    }
+    const et = BS_FLUXOS.impositiva.etapas, pl = BS_FLUXOS.pleito.etapas;
+    const E = k => et.find(s => ({ ind: /^Indicada/, ana: /^Análise/, conv: /^Convênio/, emp: /^Empenhada/, pag: /^Paga/, exe: /^Em execução/, fim: /^Concluída/ })[k].test(s)) || et[1];
+    const ver = PM.id === 'vereador', onde = ver ? 'Campo Sereno' : 'Vale Serena (exemplo)';
+    const L = ver ? [
+      [5, 'ind', 'Iluminação', 'Secretaria de Obras', 'Exemplo: troca da iluminação da praça do bairro por lâmpadas de LED.', 60000],
+      [6, 'ana', 'Saúde', 'Secretaria Municipal de Saúde', 'Exemplo: reforma da unidade de saúde do bairro (telhado e pintura).', 120000],
+      [7, 'ana', 'Educação', 'Secretaria Municipal de Educação', 'Exemplo: brinquedos e mobiliário para a creche municipal.', 45000],
+      [8, 'emp', 'Esporte e lazer', 'Secretaria de Esportes', 'Exemplo: academia ao ar livre na praça central.', 80000],
+      [9, 'pag', 'Bem-estar animal', 'Secretaria de Meio Ambiente', 'Exemplo: mutirão de castração de cães e gatos.', 40000],
+      [10, 'exe', 'Infraestrutura urbana', 'Secretaria de Obras', 'Exemplo: calçamento de duas ruas sem pavimento no bairro.', 150000],
+      [11, 'fim', 'Assistência social', 'Secretaria de Assistência Social', 'Exemplo: equipamentos para o centro de convivência do idoso.', 35000]
+    ] : [
+      [5, 'ind', 'Educação', 'Secretaria Estadual de Educação', 'Exemplo: reforma da quadra e dos banheiros da escola estadual.', 300000],
+      [6, 'ana', 'Saúde', 'Secretaria Estadual de Saúde', 'Exemplo: equipamentos para o centro cirúrgico do hospital regional.', 650000],
+      [7, 'conv', 'Agricultura', 'Secretaria Estadual de Agricultura', 'Exemplo: recuperação de estradas vicinais com convênio com o município.', 500000],
+      [8, 'emp', 'Assistência social', 'Secretaria Estadual de Assistência Social', 'Exemplo: apoio à entidade que atende pessoas com deficiência.', 200000],
+      [9, 'pag', 'Bem-estar animal', 'Secretaria Estadual de Meio Ambiente', 'Exemplo: unidade móvel de castração para a região.', 250000],
+      [10, 'exe', 'Infraestrutura urbana', 'Secretaria Estadual de Cidades', 'Exemplo: pavimentação de acesso a bairro na entrada da cidade.', 800000],
+      [11, 'fim', 'Saúde', 'Secretaria Estadual de Saúde', 'Exemplo: compra de ambulância para o transporte de pacientes.', 280000]
+    ];
+    const ordem = ['ind', 'ana', 'conv', 'emp', 'pag', 'exe', 'fim'];
+    for (const [n, k, area, ben, obj, v] of L) {
+      const i = ordem.indexOf(k), emp = i >= 3, pago = i >= 4, prazo = [6, -2, 10, 15, 20, 30, 0][i];
+      const muni = n % 2 ? onde : 'Campo Sereno';
+      cart(Object.assign(cod(n), { tipo: 'impositiva', area, gnd: BS_GND[1], municipio: muni, beneficiario: ben, objeto: obj, indicado: v, situacao: E(k), criadoEm: d(-20 - i * 25), proxVerif: k === 'fim' ? '' : d(prazo), entrega: k === 'fim' ? d(-9) : '', pctObra: k === 'exe' ? 60 : '', dataMedicao: k === 'exe' ? d(-12) : '', proximo: k === 'ana' ? 'Cobrar o parecer da análise técnica.' : '' }),
+        emp ? [lanc(`2026NE${String(700 + n).padStart(6, '0')}`, d(-15 - i * 10), v, 3)] : [], pago ? [lanc(`2026OB${String(800 + n).padStart(6, '0')}`, d(-8 - i * 5), k === 'pag' ? Math.round(v / 2) : v, 3)] : [],
+        k === 'ana' ? nota(-10, 2, 'Exemplo: a área técnica pediu orçamento atualizado para dar o parecer.') : []);
+    }
+    cart(Object.assign(cod(12), { tipo: 'pleito', area: ver ? 'Educação' : 'Mobilidade', gnd: BS_GND[1], municipio: 'Campo Sereno', beneficiario: ver ? 'Prefeitura de Campo Sereno' : 'Governo do estado', objeto: ver ? 'Exemplo: pedido de cobertura da quadra da escola municipal.' : 'Exemplo: pedido de duplicação do trecho urbano da rodovia estadual.', indicado: ver ? 220000 : 2500000, situacao: pl[1], criadoEm: d(-30), proxVerif: d(5), proximo: 'Saber se o pedido entrou no planejamento do próximo ano.' }), [], [], nota(-7, 1, 'Exemplo: ofício entregue em reunião com o Executivo.'));
+  }
   const BS_ETAPAS_GENERICAS = ['Indicada', 'Plano de trabalho cadastrado', 'Plano aprovado', 'Empenhada', 'Paga', 'Em execução', 'Concluída', 'Impedimento técnico'];
   const BS_MAPA_ETAPAS = {
     saude: { 'Plano de trabalho cadastrado': 'Cadastro da proposta no InvestSUS', 'Plano aprovado': 'Proposta habilitada pelo Ministério', 'Paga': 'Repasse ao fundo municipal', 'Em execução': 'Repasse ao fundo municipal', 'Concluída': 'Gasto prestado no relatório anual (RAG)' },
@@ -10319,6 +10368,13 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     const auto = (data, tipo, texto) => ({ id: bsUid(), reg: agora, data, tipo, autor: null, texto, prox: '', auto: true });
     const man = (data, tipo, autor, texto, prox = '') => ({ id: bsUid(), reg: agora, data, tipo, autor, texto, prox, auto: false });
     const lanc = (num, data, valor, por) => ({ id: bsUid(), num, data, valor, lancadoEm: agora, por, estorno: null });
+    const cart = (o, nes = [], pgs = [], hist = []) => {
+      const x = base(Object.assign({ id: nextId('carteira'), codCgu: null, autor: '', area: '', gnd: '', funcional: '', cnpj: '', solicitante: '', contatoMun: null, contatoOrgao: null, demandaId: null, empenhado: '', pago: '', proposta: '', instrumento: '', processo: '', caixa: false, vigIni: '', vigFim: '', dataMedicao: '', pctObra: '', responsavel: 2, proximo: '', proxVerif: '', entrega: '', checagem: true, comunicada: false, cancelada: null, origemDistribuicao: null, criadoEm: d(-120) }, o));
+      x.nes = nes; x.pgs = pgs; x.hist = [auto(x.criadoEm, 'Cadastro', `Cadastrada como ${bsEtapas(x.tipo)[0]}`), ...hist];
+      D.carteira.push(x); ev('carteira', x); return x;
+    };
+    // renovação: navegador em estado de exemplo que só tinha as 4 emendas antigas recebe as novas, sem refazer o resto
+    if (novas === 'emendas-extra') { bsEmendasExtra({ cart, d, lanc, man }); return; }
     // contatos
     const cdef = () => (SCHEMA.contato.def ? SCHEMA.contato.def() : {});
     const C = {};
@@ -10357,11 +10413,6 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     // carteira
     const K = {};
     if (nasc.has('carteira')) {
-      const cart = (o, nes = [], pgs = [], hist = []) => {
-        const x = base(Object.assign({ id: nextId('carteira'), codCgu: null, autor: '', area: '', gnd: '', funcional: '', cnpj: '', solicitante: '', contatoMun: null, contatoOrgao: null, demandaId: null, empenhado: '', pago: '', proposta: '', instrumento: '', processo: '', caixa: false, vigIni: '', vigFim: '', dataMedicao: '', pctObra: '', responsavel: 2, proximo: '', proxVerif: '', entrega: '', checagem: true, comunicada: false, cancelada: null, origemDistribuicao: null, criadoEm: d(-120) }, o));
-        x.nes = nes; x.pgs = pgs; x.hist = [auto(x.criadoEm, 'Cadastro', `Cadastrada como ${bsEtapas(x.tipo)[0]}`), ...hist];
-        D.carteira.push(x); ev('carteira', x); return x;
-      };
       K[1] = cart({ codigo: 'EX-2026-001', numEmenda: 'EX-0001', exercicio: 'LOA 2026', tipo: 'saude', orgao: 'MS', area: 'Saúde', gnd: BS_GND[0], municipio: 'Campo Sereno', beneficiario: 'Fundo Municipal de Saúde de Campo Sereno', objeto: 'Exemplo: custeio da atenção primária, com compra de insumos para as unidades básicas.', indicado: 250000, situacao: 'Portaria de habilitação', proxVerif: d(-2), contatoMun: C.sec.id, contatoOrgao: C.ms.id, proximo: 'Conferir no sistema do ministério se o empenho saiu.' }, [], [],
         [man(d(-45), 'Consulta a sistema ou site', 3, 'Exemplo: proposta conferida no sistema do ministério; aguardando aprovação técnica.'), man(d(-15), 'Contato ou conversa', 2, 'Exemplo: a secretária confirmou a publicação da portaria e pediu acompanhamento do empenho.')]);
       K[2] = cart({ codigo: 'EX-2026-002', numEmenda: 'EX-0002', exercicio: 'LOA 2026', tipo: 'especial', area: 'Infraestrutura urbana', gnd: BS_GND[1], municipio: 'Vale Serena (exemplo)', beneficiario: 'Prefeitura de Vale Serena (exemplo)', objeto: 'Exemplo: pavimentação do acesso rural ao distrito.', indicado: 400000, situacao: 'Empenhada', demandaId: dAberta.id, contatoMun: C.pref.id, proxVerif: d(20) },
@@ -10371,6 +10422,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
         [auto(d(-330), 'Empenho registrado', 'Empenho 2025NE000202: R$ 600.000,00'), auto(d(-60), 'Pagamento registrado', 'Pagamento 2025OB000303: R$ 150.000,00'), man(d(-18), 'Documento ou ofício', 2, 'Exemplo: medição de 45% enviada pela prefeitura; falta liberar a próxima parcela.')]);
       K[4] = cart({ codigo: 'EX-2026-004', numEmenda: 'EX-0004', exercicio: 'LOA 2026', tipo: 'bancada', area: 'Saneamento', gnd: BS_GND[1], municipio: 'Vale Serena (exemplo)', beneficiario: 'Consórcio regional de saneamento (exemplo)', objeto: 'Exemplo: ampliação da rede de esgoto aprovada em ata da bancada.', indicado: 1200000, situacao: BS_IMPEDIMENTO, checagem: false, responsavel: 4 }, [], [],
         [man(d(-6), 'Pendência identificada', 4, 'Exemplo: o órgão apontou impedimento técnico por falta de licença ambiental.')]);
+      bsEmendasExtra({ cart, d, lanc, man });
     }
     // reunião
     if (nasc.has('reunioes')) {
@@ -10523,7 +10575,13 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       }
       D.ajustes.demExDia = T0; mud = true;
     }
+    if (D.ajustes.exemplosV21 && D.ajustes.emendasEx !== 'v2') {
+      const K = D.carteira || [], ex = /^EX-2026-00[1-4]$/;
+      if (K.length && K.length <= 4 && K.every(x => x && x.exemplo && ex.test(x.codigo || '')) && bsEstadoDeExemplo()) { bsSemearExemplos('emendas-extra'); tirarFoto(); }
+      D.ajustes.emendasEx = 'v2'; mud = true;
+    }
     if (!D.ajustes.exemplosV21) {
+      D.ajustes.emendasEx = 'v2';
       if (bsEstadoDeExemplo()) bsSemearExemplos(novo.length ? novo : BS_NOVAS.filter(c => !(D[c] || []).length));
       else D.ajustes.exemplosV21 = 'não semeado';
       mud = true;
@@ -10884,9 +10942,9 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       { key: 'orgao', label: 'Órgão', options: uniq(x => x.orgao), test: (x, v) => x.orgao === v },
       { key: 'resp', label: 'Responsável', options: D.equipe.map(m => [String(m.id), m.nome]), test: (x, v) => String(x.responsavel) === v },
       { key: 'mun', label: 'Município', options: uniq(x => x.municipio), test: (x, v) => x.municipio === v },
-      { key: 'saldo', label: 'Saldo', options: [['1', 'Com saldo a pagar']], test: x => (bsCalcEmenda(x).ap || 0) > 0 },
-      { key: 'cobrar', label: 'Cobrança', options: [['1', 'O que cobrar']], test: x => { const c = bsCalcEmenda(x); return !!(c.ativa && (c.rap || c.verifVencida || (c.vig !== '' && c.vig != null && c.vig <= 60))); } },
-      { key: 'canc', label: 'Canceladas', options: [['1', 'Mostrar canceladas']], test: () => true }
+      { key: 'saldo', marcar: true, label: 'Saldo', options: [['1', 'Com saldo a pagar']], test: x => (bsCalcEmenda(x).ap || 0) > 0 },
+      { key: 'cobrar', marcar: true, label: 'Cobrança', options: [['1', 'O que cobrar']], test: x => { const c = bsCalcEmenda(x); return !!(c.ativa && (c.rap || c.verifVencida || (c.vig !== '' && c.vig != null && c.vig <= 60))); } },
+      { key: 'canc', marcar: true, label: 'Canceladas', options: [['1', 'Mostrar canceladas']], test: () => true }
     ];
   };
   const vLista = () => {
@@ -10926,8 +10984,8 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       && fs.every(f => !st.f[f.key] || f.key === 'canc' || f.test(x, st.f[f.key])));
     const barra = `<div class="toolbar cart-qbar" role="search">
       <input class="search" type="search" id="cart-qq" value="${esc(st.q || '')}" placeholder="Buscar emenda" aria-label="Buscar emenda no quadro">
-      ${fs.filter(f => f.options.length !== 1).map(f => `<select data-cart-qf="${esc(f.key)}" aria-label="${esc(f.label)}"><option value="">${esc(f.label)}: todos</option>${f.options.map(op => { const [v, l] = Array.isArray(op) ? op : [op, op]; return `<option value="${esc(v)}" ${String(st.f[f.key] || '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`).join('')}
-      ${fs.filter(f => f.options.length === 1).map(f => `<label class="cart-ck"><input type="checkbox" data-cart-qf="${esc(f.key)}" ${st.f[f.key] ? 'checked' : ''}>${esc(f.options[0][1].replace(/^Com saldo/, 'Só com saldo').replace(/^O que cobrar/, 'Só o que cobrar'))}</label>`).join('')}
+      ${fs.filter(f => !f.marcar && (f.options.length > 1 || st.f[f.key])).map(f => `<select data-cart-qf="${esc(f.key)}" aria-label="${esc(f.label)}"><option value="">${esc(f.label)}: todos</option>${f.options.map(op => { const [v, l] = Array.isArray(op) ? op : [op, op]; return `<option value="${esc(v)}" ${String(st.f[f.key] || '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`).join('')}
+      ${fs.filter(f => f.marcar).map(f => `<label class="cart-ck"><input type="checkbox" data-cart-qf="${esc(f.key)}" ${st.f[f.key] ? 'checked' : ''}>${esc(f.options[0][1].replace(/^Com saldo/, 'Só com saldo').replace(/^O que cobrar/, 'Só o que cobrar'))}</label>`).join('')}
       <span class="count"><b>${fN(out.length)}</b> de ${fN(base.length)}</span></div>`;
     return { lista: out, barra };
   };
@@ -11594,6 +11652,8 @@ body[data-theme="suave"] .dm-calc > div{border-radius:12px}
         { k: 'municipio', l: 'Município' },
         { k: 'vinculo', l: 'Ofício ou proposição ligada', w: 1, h: 'Referência livre, como o número do ofício.' });
     }
+    // fora da câmara municipal o campo "Bairro" já é o município (o vocabulário troca o rótulo): sem um segundo campo igual
+    if (PM.id !== 'vereador') { const iM = F.findIndex(f => f.k === 'municipio'); if (iM >= 0) F.splice(iM, 1); }
     // data de entrada editável: um pedido que chegou dias antes entra com a data real (o protocolo segue o ano dela)
     if (!F.some(f => f.k === 'abertura')) {
       const iCanal = F.findIndex(f => f.k === 'canal');
