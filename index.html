@@ -11,6 +11,27 @@
 </style>
 </head><body>
 <title>Gestão de Mandato</title>
+<script>
+/* troca de cargo ou de pessoa recarrega a página: um aviso cobre a tela até ela ficar pronta */
+window.avisoTroca = function (txt) {
+  var el = document.getElementById('troca-aviso'), esc = false;
+  try { esc = localStorage.getItem('gm-model') === 'executivo'; } catch (e) {}
+  if (!el) { el = document.createElement('div'); el.id = 'troca-aviso'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;font:600 18px system-ui,sans-serif;background:' + (esc ? '#0D1116;color:#F2F4F3' : '#F2F4F3;color:#14201B');
+  el.textContent = txt;
+};
+window.recarregarCom = function (txt) {
+  try { sessionStorage.setItem('gm-trocando', txt); } catch (e) {}
+  avisoTroca(txt); setTimeout(function () { location.reload(); }, 50);
+};
+(function () {
+  var t = null; try { t = sessionStorage.getItem('gm-trocando'); sessionStorage.removeItem('gm-trocando'); } catch (e) {}
+  if (!t) return;
+  avisoTroca(t);
+  var fim = function () { var el = document.getElementById('troca-aviso'); if (el) el.remove(); };
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(fim, 0); }); setTimeout(fim, 20000);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -5670,7 +5691,7 @@ document.addEventListener('click', e => {
     }
     case 'av-sino': avPainelAlternar(); break;
     case 'av-quem': openQuem(); break;
-    case 'av-ser': if (id !== USUARIO) { try { sessionStorage.setItem('gm-usuario', id); } catch (err) {} location.reload(); } break;
+    case 'av-ser': if (id !== USUARIO) { try { sessionStorage.setItem('gm-usuario', id); } catch (err) {} recarregarCom('Trocando de pessoa…'); } break;
     case 'av-testar': { const r = avSom(); if (r === 'bloqueado') toast('O navegador ainda não liberou o som. Clique de novo.'); else if (r === 'desligado') toast('O som está desligado nas preferências.'); break; }
     case 'av-som': avSom(); setTimeout(avRender, 300); break;
     case 'av-notif': try { Notification.requestPermission().then(() => openQuem()); } catch (err) { toast('Este navegador não permite notificações aqui.'); } break;
@@ -15912,18 +15933,28 @@ function trocarPerfil(id) {
     const comSenha = typeof bsAutenticacao === 'function' && bsAutenticacao() === 'com senha';
     if (!adm || comSenha) { toast('Só o perfil Administrador muda o tipo de mandato. Entre com o login de um Administrador.'); volta(); return; }
     if (!confirm(`Só o perfil Administrador muda o tipo de mandato.\n\nEntrar como ${adm.nome} (chefe de gabinete, Administrador nos dados de exemplo) e trocar para ${PERFIS_MANDATO[id].rotulo}?\n\nAs demandas, proposições e emendas de exemplo passam para o novo cargo. O que foi criado ou alterado neste navegador continua como está.`)) { volta(); return; }
-    try { sessionStorage.setItem('gm-usuario', adm.id); sessionStorage.setItem('gm-perfil-pedido', id); } catch (e) {}
-    location.reload(); return;
+    // uma recarga só: o pedido fica na trilha agora, por quem pediu, e a troca é registrada pelo Administrador ao abrir
+    let ids = null; try { ids = typeof window.bsExemplosIntocados === 'function' ? window.bsExemplosIntocados() : null; } catch (e) {}
+    try {
+      sessionStorage.setItem('gm-perfil-pedido', JSON.stringify({ de: PERFIL_ID, para: id, ids }));
+      if (ids) sessionStorage.setItem('gm-perfil-troca', JSON.stringify({ de: PERFIL_ID, para: id, ids }));
+      sessionStorage.setItem('gm-usuario', adm.id); localStorage.setItem(PERFIL_KEY, id);
+    } catch (e) { toast('O navegador não deixou guardar a troca. Nada mudou.'); volta(); return; }
+    registrar('trilha', 'Troca de tipo de mandato pedida', { nome: PERFIS_MANDATO[id].rotulo }, { de: PERFIL_ID, para: id, concluidaPor: adm.id }); save();
+    recarregarCom(`Trocando para ${PERFIS_MANDATO[id].curto}…`); return;
   }
   try { localStorage.setItem(PERFIL_KEY, id); } catch (e) {}
   if (exemplo) { try { sessionStorage.setItem('gm-perfil-troca', JSON.stringify({ de: PERFIL_ID, para: id, exemplo: true })); } catch (e) {} }
   else {
     let ids = null; try { ids = typeof window.bsExemplosIntocados === 'function' ? window.bsExemplosIntocados() : null; } catch (e) {}
-    const n = ids ? Object.fromEntries(Object.entries(ids).map(([c, L]) => [c, L.length])) : {};
-    registrar('trilha', 'Perfil do mandato alterado', { nome: PERFIS_MANDATO[id].rotulo }, { de: PERFIL_ID, para: id, dadosMantidos: true, exemplosIntocadosTrocados: n }); save();
+    registrarTrocaPerfil(PERFIL_ID, id, ids);
     if (ids) { try { sessionStorage.setItem('gm-perfil-troca', JSON.stringify({ de: PERFIL_ID, para: id, ids })); } catch (e) {} }
   }
-  location.reload();
+  recarregarCom(`Trocando para ${PERFIS_MANDATO[id].curto}…`);
+}
+function registrarTrocaPerfil(de, para, ids) {
+  const n = ids ? Object.fromEntries(Object.entries(ids).map(([c, L]) => [c, L.length])) : {};
+  registrar('trilha', 'Perfil do mandato alterado', { nome: PERFIS_MANDATO[para].rotulo }, { de, para, dadosMantidos: true, exemplosIntocadosTrocados: n }); save();
 }
 function perfilPainel(p) {
   const sug = perfilDoCargo(p && p.cargo);
@@ -15944,7 +15975,7 @@ function perfilPainel(p) {
     msel.insertAdjacentHTML('beforebegin', `<label class="perfil-sw" title="Tipo de mandato do gabinete"><span class="pre">Mandato</span><select id="perfil-sel" aria-label="Tipo de mandato">${opts}</select></label>`);
   document.addEventListener('change', e => { if (e.target && e.target.id === 'perfil-sel') trocarPerfil(e.target.value); });
   // troca pedida por quem não era Administrador e entrou como um: conclui depois da recarga, já com ele na aba
-  try { const ped = sessionStorage.getItem('gm-perfil-pedido'); sessionStorage.removeItem('gm-perfil-pedido'); if (ped && typeof ehAdmin === 'function' && ehAdmin()) setTimeout(() => trocarPerfil(ped), 0); } catch (e) {}
+  try { const ped = sessionStorage.getItem('gm-perfil-pedido'); sessionStorage.removeItem('gm-perfil-pedido'); const o = ped && JSON.parse(ped); if (o && o.para === PERFIL_ID && ehAdmin()) registrarTrocaPerfil(o.de, o.para, o.ids); } catch (e) {}
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act="perfil"]'); if (b) { e.preventDefault(); e.stopPropagation(); trocarPerfil(b.dataset.k); } }, true);
 
   // vocabulário de tela (deputados: município no lugar de bairro). Não mexe em campos de texto, em telas de dados
