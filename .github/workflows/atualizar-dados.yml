@@ -45,3 +45,16 @@ jobs:
           git add camara.b64 federal.b64 status.json
           git commit -q -m "Dados de $(date -u +%F)"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dados
+      - name: Conferir se a Câmara não ficou para trás
+        # uma falha isolada só gera aviso; depois de 3 dias sem dados novos a execução falha, e o GitHub avisa por e-mail
+        run: |
+          python - <<'FIM'
+          import json, sys
+          from datetime import date
+          s = json.load(open('dados/status.json', encoding='utf-8'))
+          dias = (date.fromisoformat(s['execucao']) - date.fromisoformat(s['camaraGeradoEm'])).days
+          print('Proposições da Câmara geradas há', dias, 'dia(s)')
+          if dias > 3:
+              print(f'::error::As proposições da Câmara não se atualizam há {dias} dias')
+              sys.exit(1)
+          FIM
