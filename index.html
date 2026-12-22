@@ -16306,4 +16306,60 @@ function perfilPainel(p) {
 })();
 </script>
 <!-- /bloco:v28-modulos -->
+<!-- bloco:v29-quadro-suave -->
+<script>
+/* Quadros (emendas, demandas, tarefas): ao mudar de coluna, os cartões deslizam até o novo lugar em vez de saltar.
+   A tela continua sendo redesenhada inteira; aqui se mede onde cada cartão estava, se devolve a rolagem do quadro
+   e se anima a diferença. O cartão solto parte do ponto em que foi largado. */
+(() => {
+  const css = document.createElement('style');
+  css.textContent = `.kcol{transition:background-color .18s ease,border-color .18s ease}
+.kcard{transition:opacity .18s ease}
+.kcard.dragging{opacity:.35}
+.kcard.k-solto{position:relative;z-index:5;box-shadow:0 14px 30px -12px rgba(0,0,0,.35)}`;
+  document.head.appendChild(css);
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)');
+  let PEGA = null, SOLTO = null;   // ponto do cartão em que foi pego; onde foi largado
+  const chave = c => `${c.dataset.type}:${c.dataset.drag}`;
+  window.addEventListener('dragstart', e => {
+    const c = e.target.closest && e.target.closest('.kcard[data-drag]'); if (!c) { PEGA = null; return; }
+    const r = c.getBoundingClientRect(); PEGA = { k: chave(c), x: e.clientX - r.left, y: e.clientY - r.top }; SOLTO = null;
+  }, true);
+  window.addEventListener('drop', e => {
+    if (PEGA && e.target.closest && e.target.closest('[data-drop]')) SOLTO = { k: PEGA.k, left: e.clientX - PEGA.x, top: e.clientY - PEGA.y, em: Date.now() };
+    PEGA = null;
+  }, true);
+  const medir = () => {
+    const v = $('#view'), q = v && v.querySelector('.kanban'); if (!q) return null;
+    const m = new Map();
+    v.querySelectorAll('.kcard[data-drag]').forEach(c => { const r = c.getBoundingClientRect(), col = c.closest('.kcol'); m.set(chave(c), { left: r.left, top: r.top, col: col ? col.dataset.status : '' }); });
+    return { rota: cur(), lado: q.scrollLeft, topo: v.scrollTop, cols: [...q.querySelectorAll('.kcol')].map(c => c.dataset.status).join('|'), m };
+  };
+  const deslizar = A => {
+    const v = $('#view'), q = v.querySelector('.kanban'); if (!q || cur() !== A.rota) return;
+    if ([...q.querySelectorAll('.kcol')].map(c => c.dataset.status).join('|') !== A.cols) return;   // outro quadro (ex.: outro tipo de emenda)
+    q.scrollLeft = A.lado; v.scrollTop = A.topo;
+    const solto = SOLTO && Date.now() - SOLTO.em < 1500 ? SOLTO : null;
+    const L = [...v.querySelectorAll('.kcard[data-drag]')].map(c => { const k = chave(c), r = c.getBoundingClientRect(), a = A.m.get(k), col = c.closest('.kcol'); return { c, k, r, a, mudou: !!a && a.col !== (col ? col.dataset.status : '') }; });
+    if (calmo.matches || !(solto || L.some(x => x.mudou))) return;   // filtro e busca não animam
+    for (const { c, k, r, a, mudou } of L) {
+      const de = solto && solto.k === k ? solto : a; if (!de || !c.animate) continue;
+      const dx = de.left - r.left, dy = de.top - r.top; if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+      const frente = mudou || de === solto; if (frente) c.classList.add('k-solto');
+      const an = c.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: frente ? 300 : 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (frente) an.onfinish = an.oncancel = () => c.classList.remove('k-solto');
+    }
+    if (solto) SOLTO = null;
+  };
+  const _r = render;
+  render = function () {
+    let A = null; try { A = medir(); } catch (e) {}
+    const r = _r.apply(this, arguments);
+    if (A) try { deslizar(A); } catch (e) { console.warn('quadro', e); }
+    return r;
+  };
+  window.render = render;
+})();
+</script>
+<!-- /bloco:v29-quadro-suave -->
 </body></html>
