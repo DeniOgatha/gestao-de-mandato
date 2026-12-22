@@ -10563,6 +10563,14 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     }
     D.ajustes.exemplosV21 = agoraS();
   }
+  // põe as emendas de exemplo do cargo quando não há nenhuma ativa; nada do que existe é alterado
+  function bsPorEmendas() {
+    if ((D.carteira || []).some(x => x && x.exemplo && !x.cancelado)) return 0;
+    const antes = D.carteira.length; bsSemearExemplos('emendas'); tirarFoto();
+    D.ajustes.emendasEx = 'v3:' + PERFIL_ID; D.ajustes.emendasExDia = T0;
+    registrar('trilha', 'Migração de dados', { nome: 'Emendas de exemplo do cargo' }, { cargo: PERFIL_ID, exemplosIncluidos: D.carteira.length - antes, exemplo: true });
+    return D.carteira.length - antes;
+  }
   // dia da renovação + versão das demandas de exemplo: uma versão nova renova no mesmo dia em que é publicada
   const BS_DEM_DIA = T0 + '#v5';
   function bsMigrar() {
@@ -10727,6 +10735,9 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       else D.ajustes.exemplosV21 = 'não semeado';
       mud = true;
     }
+    // teste e homologação: quem já usava o sistema antes dos exemplos ficava com o quadro vazio. As emendas entram uma
+    // única vez; se forem retiradas depois, não voltam. Em produção, só pelo botão da tela vazia.
+    if (AMBIENTE.k !== 'producao' && !D.ajustes.emendasDemo) { bsPorEmendas(); D.ajustes.emendasDemo = 1; mud = true; }
     if (mud) {
       // só a renovação diária, sem outra mudança, é registrada como evento de exemplo: o sistema continua reconhecido como intocado
       const soDia = !novo.length && !trocadas;
@@ -10742,7 +10753,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
      Exposição (só o que a arquitetura lista)
      ------------------------------------------------------------------ */
   Object.assign(W, {
-    BS_FASES, bsFase, BS_FLUXOS, BS_TIPOS_EMENDA, BS_IMPEDIMENTO, BS_ETAPAS_GENERICAS, BS_MAPA_ETAPAS, BS_AREAS_EMENDA, BS_GND, BS_ESFERAS, BS_RELACOES, BS_FREQ,
+    bsPorEmendas, BS_FASES, bsFase, BS_FLUXOS, BS_TIPOS_EMENDA, BS_IMPEDIMENTO, BS_ETAPAS_GENERICAS, BS_MAPA_ETAPAS, BS_AREAS_EMENDA, BS_GND, BS_ESFERAS, BS_RELACOES, BS_FREQ,
     BS_TIPO_DEMANDANTE, BS_TIPO_DEMANDA, BS_CANAIS, BS_TIPOS_ANDAMENTO, BS_DESFECHOS, BS_COLUNAS_DEM, BS_EQUIPE_AREAS, BS_EXPORTAVEIS, BS_EVENTOS_PARTIDA,
     BS_CAMPOS_MASCARADOS, BS_COLUNAS_PADRAO, BS_CAMPOS, BS_REFS, BS_ABRIR, BS_PRESET, BS_DROP, BS_FILTRAVEIS,
     bsUid, bsToque, bsMigrar, bsSemearExemplos, bsEstadoDeExemplo, bsExemplos, bsAjuste, bsPref, bsPode, bsPodeSensivel, bsAutenticacao,
@@ -10814,7 +10825,8 @@ td.bs-acoes{white-space:nowrap;text-align:right}
 .kcard:has(> .cart-c.cart-fim),.kcard.cart-fim{border-color:var(--ok);box-shadow:inset 3px 0 0 var(--ok)}
 .kcard:has(> .cart-c.cart-imp),.kcard.cart-imp{border-color:var(--crit);box-shadow:inset 3px 0 0 var(--crit)}
 .cart-nota{max-width:90ch}
-.cart-vazio{display:grid;gap:10px;justify-items:start}
+.panel > .panel-b.cart-vazio{display:grid;gap:10px;justify-items:start;padding-top:20px;padding-bottom:20px}
+.cart-vazio-b{display:flex;flex-wrap:wrap;gap:8px}
 .cart-ficha .cart-acoes{display:flex;flex-wrap:wrap;gap:6px}
 .cart-ficha .cart-liga{font-size:13px;color:var(--muted)}
 .cart-ficha .money-strip .v{font-size:17px}
@@ -11193,12 +11205,12 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       <div><p class="l">A pagar</p><p class="v">${brl(tot.ap || 0)}</p></div>
     </section>
     <p class="note">${PM.id === 'federal' || A.some(x => x.codCgu) ? `Nas emendas ligadas ao Portal da Transparência, empenhado e pago vêm da CGU${EMD === null && A.some(x => x.codCgu) ? ' (carregando)' : ''}. Nas outras, vêm dos empenhos e pagamentos lançados ou do valor digitado.` : 'Empenhado e pago vêm dos empenhos e pagamentos lançados ou do valor digitado.'} Emendas canceladas ou remanejadas ficam fora dos totais.</p>`;
-    if (!V.length && !(D.carteira || []).length) {
+    if (!V.length && !(D.carteira || []).some(x => !x.cancelado)) {
       return `<div class="wrap cart-wrap">${head('Emendas', 'Do recurso indicado à obra entregue.')}
         <section class="panel"><div class="panel-b cart-vazio">
-          <h2>A carteira está vazia</h2>
+          <h2>Nenhuma emenda ainda</h2>
           <p class="note">Aqui o gabinete acompanha cada emenda: etapa, empenhos, pagamentos, obra e o que cobrar de quem. Cadastre uma emenda nova${PM.id === 'federal' ? ' ou abra uma emenda em <a href="#emendas">Execução na CGU</a> e use "Acompanhar na carteira"' : ''}.</p>
-          ${ed ? newBtn('cart', 'Nova emenda') : ''}
+          <div class="cart-vazio-b">${ed ? newBtn('cart', 'Nova emenda') : ''}${bsPode('admin') ? '<button type="button" class="btn" data-act="cart-exemplos">Mostrar emendas de exemplo</button>' : ''}</div>
         </div></section></div>`;
     }
     let corpo;
@@ -11554,6 +11566,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     if (a.tagName === 'A') e.preventDefault();
     switch (act) {
       case 'cart-modo': { const st = ui('cart'); st.modo = k; bsPref('cart-modo', k); render(); break; }
+      case 'cart-exemplos': { if (!bsPode('admin')) return toast('Só o Administrador inclui exemplos.'); const n = bsPorEmendas(); if (n) { save(); render(); toast(`${n} emendas de exemplo incluídas.`); } break; }
       case 'cart-tipo': ui('cart').tipo = k; render(); break;
       case 'cart-andar': {
         const h = $(`#bs-hist-carteira-${id}`); if (!h) break;
