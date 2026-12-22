@@ -1390,8 +1390,8 @@ function seed() {
         { descricao: 'Galho grande sobre a fiação depois do temporal. Pedido de vistoria protocolado na Secretaria de Meio Ambiente.' }),
       dem(6, 'Mobilidade', 'Faixa de pedestres apagada em frente à escola', 'Vila Nova', 49, 3, 'Alta', 'Resolvida', 22, -8,
         feita(3, 'Faixa repintada pela Secretaria de Mobilidade; a diretora da escola foi avisada por telefone.')),
-      dem(7, 'Mobilidade', 'Duplicação da rodovia estadual que corta a cidade', 'Jardim América', 140, 1, 'Baixa', 'Arquivada', 6, -1,
-        fora(4, 'Rodovia estadual é responsabilidade do governo do estado: passamos o contato do órgão estadual de estradas e da Assembleia Legislativa.'))
+      dem(7, 'Infraestrutura', 'Nome de rua para homenagear morador do bairro', 'Jardim América', 140, 1, 'Baixa', 'Arquivada', 6, -1,
+        fora(4, 'A lei municipal só permite dar nome de rua a pessoa falecida. Sugerimos à família uma moção de aplauso na Câmara.'))
     ],
     estadual: () => [
       dem(1, 'Mobilidade', 'Vagas no Detran para a primeira habilitação', 'Alto da Serra', 33, 5, 'Média', 'Nova', 2, 15,
@@ -1401,13 +1401,13 @@ function seed() {
       dem(3, 'Educação', 'Reforma de escola estadual de ensino médio', 'Jardim América', 118, 4, 'Média', 'Encaminhada', 9, 10,
         { descricao: 'Telhado com infiltração em quatro salas. Ofício enviado à Secretaria Estadual de Educação com o laudo da direção.' }),
       dem(4, 'Mobilidade', 'Recuperação da rodovia estadual entre dois municípios', 'Vila Nova', 41, 1, 'Alta', 'Aguardando órgão', 20, -3,
-        { orgao: 'Departamento de Estradas de Rodagem (DER)', descricao: 'Prefeitos dos dois municípios pedem tapa-buraco e sinalização no trecho de 22 km.' }),
+        { orgao: 'Departamento de Estradas de Rodagem (DER)', descricao: 'Prefeitos dos dois municípios pedem recapeamento e sinalização no trecho de 22 km.' }),
       dem(5, 'Segurança', 'Reforço do efetivo da Polícia Militar no interior', 'Centro', 140, 1, 'Média', 'Aguardando órgão', 12, 7,
         { orgao: 'Polícia Militar', descricao: 'Associação comercial relata aumento de furtos e só uma viatura para o município à noite.' }),
       dem(6, 'Assistência social', 'Isenção de IPVA para veículo adaptado', 'Morada do Sol', 88, 2, 'Baixa', 'Resolvida', 25, -10,
         Object.assign({ orgao: 'Secretaria da Fazenda (Sefaz)' }, feita(4, 'Isenção concedida pela Sefaz; o contribuinte recebeu o número do processo.'))),
-      dem(7, 'Assistência social', 'Aposentadoria parada no INSS', 'Conjunto Esperança', 96, 5, 'Baixa', 'Arquivada', 7, -2,
-        Object.assign({ orgao: 'Secretaria Estadual de Assistência Social' }, fora(5, 'Benefício do INSS é federal: orientamos a procurar o INSS e o gabinete de um deputado federal ou senador do estado.')))
+      dem(7, 'Mobilidade', 'Isenção de pedágio na rodovia estadual para moradores', 'Conjunto Esperança', 96, 5, 'Baixa', 'Arquivada', 7, -2,
+        Object.assign({ orgao: 'Agência reguladora estadual' }, fora(5, 'A agência reguladora informou que o contrato de concessão não prevê isenção para moradores. Avisamos quando a revisão do contrato for aberta.')))
     ],
     federal: () => [
       dem(1, 'Saúde', 'Emenda individual para custeio da UBS', 'Centro', 12, 2, 'Média', 'Nova', 1, 14,
@@ -1422,8 +1422,8 @@ function seed() {
         { orgao: 'Anatel', descricao: 'Três distritos sem sinal de nenhuma operadora. Pedido de inclusão nas metas de cobertura enviado à Anatel.' }),
       dem(6, 'Segurança', 'Passaporte de urgência para tratamento médico no exterior', 'Morada do Sol', 49, 3, 'Alta', 'Resolvida', 26, -12,
         Object.assign({ orgao: 'Polícia Federal' }, feita(3, 'Passaporte de emergência emitido pela Polícia Federal; a família viajou na data marcada.'))),
-      dem(7, 'Saúde', 'Leito de UTI no hospital estadual', 'Jardim América', 140, 1, 'Baixa', 'Arquivada', 8, -2,
-        Object.assign({ orgao: 'Ministério da Saúde' }, fora(5, 'Regulação de leitos é do estado: passamos o caso à Secretaria Estadual de Saúde e ao gabinete de um deputado estadual.')))
+      dem(7, 'Educação', 'Renegociação de dívida do Fies', 'Jardim América', 140, 1, 'Baixa', 'Arquivada', 8, -2,
+        Object.assign({ orgao: 'Ministério da Educação (FNDE)' }, fora(5, 'O FNDE respondeu que o contrato não se enquadra nas regras atuais de renegociação. Explicamos os motivos e o caminho para falar com o banco.')))
     ],
     senador: () => [
       dem(1, 'Infraestrutura', 'Autorização do Senado para empréstimo do estado com o BID', 'Centro', 12, 1, 'Alta', 'Nova', 2, 12,
@@ -1438,9 +1438,24 @@ function seed() {
         { orgao: 'Ministério da Educação (FNDE)', descricao: 'Prefeito oferece o terreno e pede inclusão do município no plano de expansão da rede federal.' }),
       dem(6, 'Assistência social', 'Audiência pública sobre a fila do BPC no estado', 'Alto da Serra', 33, 3, 'Média', 'Resolvida', 27, -14,
         Object.assign({ orgao: 'INSS' }, feita(4, 'Requerimento aprovado na Comissão de Assuntos Sociais e audiência realizada com o INSS; a associação recebeu as respostas do instituto.'))),
-      dem(7, 'Infraestrutura', 'Asfalto e iluminação de rua do bairro', 'Conjunto Esperança', 140, 4, 'Baixa', 'Arquivada', 9, -3,
-        Object.assign({ orgao: 'Ministério das Cidades' }, fora(6, 'Asfalto e iluminação de rua são do município: orientamos a procurar a prefeitura e a Câmara Municipal.')))
+      dem(7, PM.cat3, 'Voto contra a indicação para a diretoria da Aneel', 'Conjunto Esperança', 140, 4, 'Baixa', 'Arquivada', 9, -3,
+        Object.assign({ orgao: 'Aneel' }, fora(6, 'A posição do mandato já tinha sido anunciada depois da sabatina na Comissão de Infraestrutura. Explicamos os motivos à associação de consumidores.')))
     ]
+  };
+  // a recusada de cada cargo até 22/12 (pedido de outra esfera): só para reconhecer exemplos intocados
+  const DEM_V5 = {
+    vereador: () => [
+      dem(7, 'Mobilidade', 'Duplicação da rodovia estadual que corta a cidade', 'Jardim América', 140, 1, 'Baixa', 'Arquivada', 6, -1,
+        fora(4, 'Rodovia estadual é responsabilidade do governo do estado: passamos o contato do órgão estadual de estradas e da Assembleia Legislativa.'))],
+    estadual: () => [
+      dem(7, 'Assistência social', 'Aposentadoria parada no INSS', 'Conjunto Esperança', 96, 5, 'Baixa', 'Arquivada', 7, -2,
+        Object.assign({ orgao: 'Secretaria Estadual de Assistência Social' }, fora(5, 'Benefício do INSS é federal: orientamos a procurar o INSS e o gabinete de um deputado federal ou senador do estado.')))],
+    federal: () => [
+      dem(7, 'Saúde', 'Leito de UTI no hospital estadual', 'Jardim América', 140, 1, 'Baixa', 'Arquivada', 8, -2,
+        Object.assign({ orgao: 'Ministério da Saúde' }, fora(5, 'Regulação de leitos é do estado: passamos o caso à Secretaria Estadual de Saúde e ao gabinete de um deputado estadual.')))],
+    senador: () => [
+      dem(7, 'Infraestrutura', 'Asfalto e iluminação de rua do bairro', 'Conjunto Esperança', 140, 4, 'Baixa', 'Arquivada', 9, -3,
+        Object.assign({ orgao: 'Ministério das Cidades' }, fora(6, 'Asfalto e iluminação de rua são do município: orientamos a procurar a prefeitura e a Câmara Municipal.')))]
   };
   const demandas = DEM_POR_PERFIL[PM.chave]();
   // versão de 19/12 (16 por cargo; senador usava a do deputado federal): só para reconhecer exemplos intocados
@@ -1585,6 +1600,10 @@ function seed() {
   Object.defineProperty(out, 'demandasV2', { value: _v2 });
   Object.defineProperty(out, 'demandasV3', { value: _v3 });
   Object.defineProperty(out, 'demandasV4', { value: _v4 });
+  // todas as demandas de exemplo já publicadas, com o cargo de cada uma: é assim que se reconhece a de outro cargo
+  Object.defineProperty(out, 'demandasCatalogo', { get: () => [
+    ...[DEM_POR_PERFIL, DEM_V5, DEM_V4].flatMap(L => Object.keys(L).flatMap(cargo => L[cargo]().map(d => ({ cargo, d })))),
+    ..._ger.map(d => ({ cargo: 'vereador', d })), ..._v2.map(d => ({ cargo: 'vereador', d })), ..._v3.map(d => ({ cargo: 'federal', d }))] });
   return out;
 }
 
@@ -1606,7 +1625,8 @@ const cName = id => (byId('contatos', id) || {}).nome || '—';
 const mName = id => (D.equipe.find(m => m.id === id) || {}).nome || '—';
 const aberta = d => d.status !== 'Resolvida' && d.status !== 'Arquivada';
 const atrasada = d => aberta(d) && d.prazo < T0;
-const nextId = coll => D[coll].reduce((m, x) => Math.max(m, x.id), 0) + 1;
+// número de demanda guardada (exemplo de outro cargo que alguém alterou) não é reaproveitado
+const nextId = coll => (coll === 'demandas' && D.demandasGuardadas ? D[coll].concat(D.demandasGuardadas.map(g => g.d)) : D[coll]).reduce((m, x) => Math.max(m, x.id), 0) + 1;
 const sortBy = (a, f, dir = 1) => [...a].sort((x, y) => (f(x) > f(y) ? 1 : f(x) < f(y) ? -1 : 0) * dir);
 const tagOf = id => D.etiquetas.find(t => t.id === id);
 const tagsHtml = ids => `<span class="tagdots">${(ids || []).map(tagOf).filter(Boolean).map(t => `<span class="tag"><i style="background:${TAGCORES[t.cor]}"></i>${esc(t.nome)}</span>`).join('')}</span>`;
@@ -4035,6 +4055,12 @@ const endTxt = e => [`${e.rua || 'Rua não informada'}${e.numero ? ', ' + e.nume
 // quem costuma atender cada assunto (a recepção pode trocar)
 const SUGERE = { 'Pedido de providência': 5, 'Orientação jurídica': 4, 'Convite para evento': 1, 'Reunião política': 1, 'Busca por emprego': 2, 'Agradecimento': 2 };
 
+// atendimento de exemplo que abre uma demanda, conforme o cargo
+const DEM_RECEPCAO = { vereador: [24, 'Pedido de providência', 'Minha mãe usa fralda geriátrica e a farmácia da unidade de saúde nunca tem.', 'Atendido', 5, 168, 163, 150, 132, 'Filha relatou falta recorrente de fralda geriátrica na farmácia da unidade de saúde do bairro. Trouxe a receita e o cartão do SUS da mãe.', 'Aberta demanda para a Secretaria de Saúde. Caio vai cobrar a reposição do estoque e dará retorno à família.', ['Fralda geriátrica em falta na farmácia municipal', 'Saúde', 'Secretaria de Saúde'], 1],
+      estadual: [24, 'Pedido de providência', 'Meu filho ficou sem vaga no ensino médio da escola estadual perto de casa.', 'Atendido', 5, 168, 163, 150, 132, 'Mãe relatou que o filho de 15 anos ficou sem vaga na escola estadual mais próxima e foi indicado para outra a 18 km, sem transporte.', 'Aberta demanda para a Secretaria Estadual de Educação pela assessoria parlamentar. Caio vai acompanhar e dará retorno à família.', ['Vaga no ensino médio em escola estadual próxima', 'Educação', 'Secretaria Estadual de Educação'], 1],
+      federal: [24, 'Pedido de providência', 'Meu pai pediu a aposentadoria por idade no INSS há oito meses e até agora nada.', 'Atendido', 5, 168, 163, 150, 132, 'Filho relatou pedido de aposentadoria por idade parado há oito meses no INSS, sem exigência registrada. Trouxe o número do requerimento e cópia dos documentos.', 'Aberta demanda para o INSS pela assessoria parlamentar. Caio vai acompanhar o requerimento e dará retorno à família.', ['Aposentadoria por idade parada no INSS há oito meses', 'Assistência social', 'INSS'], 1],
+      senador: [24, 'Pedido de providência', 'Nossa associação quer mudar um ponto do projeto sobre doenças raras que vai ser votado no Senado.', 'Atendido', 5, 168, 163, 150, 132, 'Representante de associação de pacientes pediu uma emenda ao projeto sobre doenças raras em pauta no Senado, para garantir prazo de entrega dos remédios. Trouxe a sugestão de texto.', 'Aberta demanda para a assessoria legislativa. Caio vai conferir o prazo de emendas na comissão e dará retorno à associação.', ['Emenda ao projeto sobre doenças raras em votação no Senado', 'Saúde', 'Ministério da Saúde'], 1] };
+
 /* ---------- dados ---------- */
 function seedRecepcao(ext) {
   const now = new Date(), t = m => { const d = new Date(now.getTime() - m * 6e4); return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -4045,9 +4071,7 @@ function seedRecepcao(ext) {
   D.contatos.push(novo);
   // [contato, motivo, relato, status, atendente, chegada, fila, início, fim, resumo, encaminhamento, demanda?, whatsapp?]
   const L = [
-    ({ vereador: [24, 'Pedido de providência', 'Minha mãe usa fralda geriátrica e a farmácia da unidade de saúde nunca tem.', 'Atendido', 5, 168, 163, 150, 132, 'Filha relatou falta recorrente de fralda geriátrica na farmácia da unidade de saúde do bairro. Trouxe a receita e o cartão do SUS da mãe.', 'Aberta demanda para a Secretaria de Saúde. Caio vai cobrar a reposição do estoque e dará retorno à família.', ['Fralda geriátrica em falta na farmácia municipal', 'Saúde', 'Secretaria de Saúde'], 1],
-      estadual: [24, 'Pedido de providência', 'Meu filho ficou sem vaga no ensino médio da escola estadual perto de casa.', 'Atendido', 5, 168, 163, 150, 132, 'Mãe relatou que o filho de 15 anos ficou sem vaga na escola estadual mais próxima e foi indicado para outra a 18 km, sem transporte.', 'Aberta demanda para a Secretaria Estadual de Educação pela assessoria parlamentar. Caio vai acompanhar e dará retorno à família.', ['Vaga no ensino médio em escola estadual próxima', 'Educação', 'Secretaria Estadual de Educação'], 1],
-      federal: [24, 'Pedido de providência', 'Meu pai pediu a aposentadoria por idade no INSS há oito meses e até agora nada.', 'Atendido', 5, 168, 163, 150, 132, 'Filho relatou pedido de aposentadoria por idade parado há oito meses no INSS, sem exigência registrada. Trouxe o número do requerimento e cópia dos documentos.', 'Aberta demanda para o INSS pela assessoria parlamentar. Caio vai acompanhar o requerimento e dará retorno à família.', ['Aposentadoria por idade parada no INSS há oito meses', 'Assistência social', 'INSS'], 1] })[PM.id],
+    DEM_RECEPCAO[PM.chave],
     [61, 'Orientação jurídica', 'Preciso de orientação sobre a regularização do terreno da minha mãe.', 'Atendido', 4, 131, 126, 118, 97, 'Visitante herdou terreno sem escritura no bairro. Explicado o programa municipal de regularização fundiária e os documentos exigidos.', 'Entregue lista de documentos. Agendado retorno com a Defensoria em 15 dias; Lívia acompanha.', null, 1],
     [88, 'Agradecimento', 'Vim agradecer pela reforma da praça do bairro.', 'Atendido', 1, 92, 90, 84, 76, 'Liderança agradeceu a reforma da praça e convidou o mandato para a reinauguração com a associação de moradores.', 'Convite repassado à agenda. Diego vai cobrir o evento para as redes.', null, 0],
     [37, 'Pedido de providência', 'Minha mãe espera consulta com cardiologista desde março.', 'Em atendimento', 1, 41, 37, 19],
@@ -8620,14 +8644,14 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   const BS_EMENDAS_EXEMPLO = {
     vereador: [
       ['impositiva', 1, 'Saúde', 'SMS', 'Campo Sereno', 'Fundo Municipal de Saúde', 'Compra de insumos e curativos para as unidades básicas de saúde.', 120, { custeio: 1, contato: 1, prox: [-2, 'Cobrar o parecer da secretaria de Saúde.'], nota: [-10, 2, 'A área técnica pediu orçamento atualizado para dar o parecer.'] }],
-      ['impositiva', 2, 'Infraestrutura urbana', 'SMO', 'Campo Sereno', 'Secretaria de Obras', 'Cascalhamento e drenagem do acesso rural ao distrito.', 90, { demanda: 1, prox: [20, 'Saber a data de início do serviço.'] }],
+      ['impositiva', 2, 'Infraestrutura urbana', 'SMO', 'Campo Sereno', 'Secretaria de Obras', 'Cascalhamento e drenagem do acesso rural ao distrito.', 90, { prox: [20, 'Saber a data de início do serviço.'] }],
       ['impositiva', 4, 'Educação', 'SME', 'Campo Sereno', 'Escola municipal do Centro', 'Reforma dos banheiros e da cozinha da escola.', 110, { pago: .5, obra: 60, nota: [-12, 3, 'Visita à obra: banheiros prontos, falta a cozinha.'], prox: [12, 'Pedir a próxima medição.'] }],
       ['impositiva', -1, 'Infraestrutura urbana', 'SMO', 'Campo Sereno', 'Secretaria de Obras', 'Passarela para pedestres sobre o córrego do bairro.', 85, { impede: 'A prefeitura apontou impedimento: falta projeto executivo e licença ambiental.', prox: [5, 'Decidir se o valor vai para outro objeto antes do prazo.'] }],
       ['impositiva', 0, 'Infraestrutura urbana', 'SMO', 'Campo Sereno', 'Secretaria de Obras', 'Iluminação de LED na praça e no ponto de ônibus.', 60, { prox: [6, 'Confirmar se a indicação entrou na lista enviada à prefeitura.'] }],
       ['impositiva', 0, 'Saúde', 'SMS', 'Campo Sereno', 'Unidade básica do Jardim América', 'Cadeira odontológica e compressor para o consultório.', 35, { nota: [-6, 2, 'A coordenadora da unidade enviou a lista de equipamentos.'], prox: [9, 'Anexar três orçamentos.'] }],
       ['impositiva', 1, 'Educação', 'SME', 'Campo Sereno', 'Creche municipal', 'Brinquedos de parquinho e mobiliário para o berçário.', 45, { prox: [10, 'Acompanhar a análise técnica.'] }],
       ['impositiva', 1, 'Transportes', 'SMT', 'Campo Sereno', 'Secretaria de Trânsito', 'Faixa elevada e sinalização na frente da escola.', 40, { nota: [-8, 4, 'O setor de trânsito vai fazer a contagem de veículos na semana que vem.'], prox: [8, 'Pedir o resultado da contagem.'] }],
-      ['impositiva', 2, 'Esporte', 'SMEL', 'Campo Sereno', 'Secretaria de Esportes', 'Academia ao ar livre com aparelhos para idosos.', 80, { prox: [15, 'Saber quando sai a licitação.'] }],
+      ['impositiva', 2, 'Esporte', 'SMEL', 'Campo Sereno', 'Secretaria de Esportes', 'Academia ao ar livre com aparelhos para idosos.', 80, { demanda: 1, prox: [15, 'Saber quando sai a licitação.'] }],
       ['impositiva', 2, 'Saúde', 'SMS', 'Campo Sereno', 'Fundo Municipal de Saúde', 'Aparelho de ultrassom portátil para o pré-natal.', 95, { prox: [18, 'Confirmar a entrega com a secretaria.'] }],
       ['impositiva', 3, 'Meio ambiente', 'SMMA', 'Campo Sereno', 'Secretaria de Meio Ambiente', 'Mutirão de castração de cães e gatos.', 40, { custeio: 1, nota: [-5, 3, 'Mutirão marcado; 160 animais inscritos.'], prox: [14, 'Pedir o número de animais atendidos.'] }],
       ['impositiva', 3, 'Assistência social', 'SMAS', 'Campo Sereno', 'Centro de convivência do idoso', 'Equipamentos para a cozinha e a sala de atividades.', 30, { prox: [22, 'Visitar o centro para ver os equipamentos.'] }],
@@ -8637,7 +8661,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     ],
     estadual: [
       ['impositiva', 1, 'Saúde', 'SES', 'Campo Sereno', 'Fundo Municipal de Saúde de Campo Sereno', 'Insumos e exames para as unidades básicas de saúde.', 250, { custeio: 1, contato: 1, prox: [-2, 'Cobrar o parecer da secretaria estadual.'], nota: [-10, 2, 'A secretaria pediu o plano de aplicação atualizado.'] }],
-      ['impositiva', 3, 'Infraestrutura urbana', 'SEINFRA', 'Vale Serena (exemplo)', 'Prefeitura de Vale Serena', 'Pavimentação do acesso rural ao distrito.', 400, { demanda: 1, prox: [20, 'Acompanhar a licitação da prefeitura.'] }],
+      ['impositiva', 3, 'Infraestrutura urbana', 'SEINFRA', 'Vale Serena (exemplo)', 'Prefeitura de Vale Serena', 'Pavimentação do acesso rural ao distrito.', 400, { prox: [20, 'Acompanhar a licitação da prefeitura.'] }],
       ['impositiva', 5, 'Educação', 'SEDUC', 'Campo Sereno', 'Escola estadual de Campo Sereno', 'Reforma da quadra e dos banheiros da escola.', 380, { pago: .5, obra: 60, nota: [-12, 3, 'A diretora enviou fotos: quadra pronta, faltam os banheiros.'], prox: [12, 'Pedir a próxima medição.'] }],
       ['impositiva', -1, 'Saneamento', 'SEINFRA', 'Rio Sereno', 'Prefeitura de Rio Sereno', 'Galeria de águas pluviais no centro.', 700, { impede: 'A secretaria apontou impedimento: o projeto não tem licença ambiental.', prox: [5, 'Definir com a prefeitura se corrige o projeto ou troca o objeto.'] }],
       ['impositiva', 0, 'Saúde', 'SES', 'Serra Clara', 'Santa Casa de Serra Clara', 'Mesas cirúrgicas e autoclave para o centro cirúrgico.', 300, { prox: [6, 'Pedir a documentação da entidade.'] }],
@@ -8645,7 +8669,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       ['impositiva', 1, 'Segurança pública', 'SSP', 'Porto Aurora', 'Polícia Militar em Porto Aurora', 'Duas viaturas para o policiamento da zona rural.', 320, { prox: [10, 'Acompanhar a análise da secretaria.'] }],
       ['impositiva', 1, 'Agricultura', 'SEAGRI', 'Águas Mansas', 'Cooperativa de produtores de Águas Mansas', 'Tanques de resfriamento de leite para pequenos produtores.', 180, { nota: [-8, 4, 'Falta a certidão da cooperativa para seguir.'], prox: [-1, 'Cobrar a certidão da cooperativa.'] }],
       ['impositiva', 2, 'Transportes', 'SEAGRI', 'Pedra Alta', 'Prefeitura de Pedra Alta', 'Recuperação de estradas vicinais usadas no transporte escolar.', 500, { instrumento: 1, prox: [15, 'Saber a previsão de empenho.'] }],
-      ['impositiva', 2, 'Assistência social', 'SEDS', 'Campo Sereno', 'Associação de apoio à pessoa com deficiência', 'Van adaptada para o transporte dos atendidos.', 240, { instrumento: 1, prox: [18, 'Saber a previsão de empenho.'] }],
+      ['impositiva', 2, 'Assistência social', 'SEDS', 'Campo Sereno', 'Associação de apoio à pessoa com deficiência', 'Van adaptada para o transporte dos atendidos.', 240, { demanda: 1, instrumento: 1, prox: [18, 'Saber a previsão de empenho.'] }],
       ['impositiva', 3, 'Saúde', 'SES', 'Campo Sereno', 'Hospital Regional de Campo Sereno', 'Focos cirúrgicos e monitores para o centro cirúrgico.', 650, { prox: [17, 'Confirmar a data de entrega dos equipamentos.'] }],
       ['impositiva', 4, 'Meio ambiente', 'SEMA', 'Colina Verde', 'Consórcio de municípios da região', 'Unidade móvel de castração para seis municípios.', 200, { nota: [-5, 3, 'O consórcio definiu a ordem de visita aos municípios.'], prox: [14, 'Pedir o calendário de atendimento.'] }],
       ['impositiva', 5, 'Infraestrutura urbana', 'SEINFRA', 'Colina Verde', 'Prefeitura de Colina Verde', 'Pavimentação da entrada do bairro industrial.', 800, { pago: .35, obra: 35, prox: [16, 'Conferir a medição do mês.'] }],
@@ -8654,10 +8678,10 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     ],
     federal: [
       ['saude', 3, 'Saúde', 'MS', 'Campo Sereno', 'Fundo Municipal de Saúde de Campo Sereno', 'Custeio da atenção primária: insumos e exames básicos.', 800, { custeio: 1, contato: 1, prox: [-2, 'Conferir no sistema do ministério se o empenho saiu.'], nota: [-15, 2, 'A secretária confirmou a publicação da portaria.'] }],
-      ['especial', 3, 'Infraestrutura urbana', '', 'Vale Serena (exemplo)', 'Prefeitura de Vale Serena', 'Pavimentação do acesso rural ao distrito.', 1200, { demanda: 1, prox: [20, 'Confirmar o depósito na conta da emenda.'] }],
+      ['especial', 3, 'Infraestrutura urbana', '', 'Vale Serena (exemplo)', 'Prefeitura de Vale Serena', 'Pavimentação do acesso rural ao distrito.', 1200, { prox: [20, 'Confirmar o depósito na conta da emenda.'] }],
       ['finalidade', 5, 'Educação', 'FNDE', 'Campo Sereno', 'Prefeitura de Campo Sereno', 'Ampliação de escola municipal com quatro salas de aula.', 1500, { pago: .4, obra: 45, caixa: 1, instrumento: 1, nota: [-18, 2, 'Medição de 45% enviada; falta liberar a próxima parcela.'], prox: [7, 'Cobrar a liberação da parcela.'] }],
       ['bancada', -1, 'Saneamento', 'MCID', 'Rio Sereno', 'Consórcio regional de saneamento', 'Rede de esgoto para três municípios, aprovada em ata da bancada.', 6000, { impede: 'O órgão apontou impedimento técnico por falta de licença ambiental.', prox: [5, 'Reunir o consórcio para apresentar a licença.'] }],
-      ['saude', 0, 'Saúde', 'MS', 'Serra Clara', 'Fundo Municipal de Saúde de Serra Clara', 'Van para levar pacientes à hemodiálise.', 320, { prox: [6, 'Pedir à secretaria que cadastre a proposta.'], nota: [-9, 2, 'Indicação comunicada à secretaria por telefone.'] }],
+      ['saude', 0, 'Saúde', 'MS', 'Serra Clara', 'Fundo Municipal de Saúde de Serra Clara', 'Van para levar pacientes à hemodiálise.', 320, { demanda: 1, prox: [6, 'Pedir à secretaria que cadastre a proposta.'], nota: [-9, 2, 'Indicação comunicada à secretaria por telefone.'] }],
       ['saude', 1, 'Saúde', 'MS', 'Porto Aurora', 'Fundo Municipal de Saúde de Porto Aurora', 'Custeio da Santa Casa para reduzir a fila de cirurgias eletivas.', 1000, { custeio: 1, prox: [-1, 'Cobrar o número da proposta cadastrada.'], nota: [-14, 3, 'A secretaria prometeu cadastrar a proposta até o fim do mês.'] }],
       ['saude', 5, 'Saúde', 'MS', 'Rio Sereno', 'Fundo Municipal de Saúde de Rio Sereno', 'Aparelhos de ultrassom e de raio X para a policlínica.', 650, { prox: [25, 'Pedir a nota de compra dos aparelhos.'] }],
       ['saude', 6, 'Saúde', 'MS', 'Lagoa Mansa', 'Fundo Municipal de Saúde de Lagoa Mansa', 'Duas ambulâncias para o transporte entre hospitais.', 500, { nota: [-20, 2, 'Ambulâncias em uso; gasto informado no relatório anual.'] }],
@@ -8671,7 +8695,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     ],
     senador: [
       ['saude', 3, 'Saúde', 'MS', 'Campo Sereno', 'Fundo Municipal de Saúde de Campo Sereno', 'Custeio do hospital regional, referência para 12 municípios.', 4000, { custeio: 1, contato: 1, prox: [-2, 'Conferir no sistema do ministério se o empenho saiu.'], nota: [-15, 2, 'A secretária confirmou a publicação da portaria.'] }],
-      ['especial', 3, 'Infraestrutura urbana', '', 'Vale Serena (exemplo)', 'Prefeitura de Vale Serena', 'Pavimentação do acesso rural que liga dois distritos à sede.', 2500, { demanda: 1, prox: [20, 'Confirmar o depósito na conta da emenda.'] }],
+      ['especial', 3, 'Infraestrutura urbana', '', 'Vale Serena (exemplo)', 'Prefeitura de Vale Serena', 'Pavimentação do acesso rural que liga dois distritos à sede.', 2500, { prox: [20, 'Confirmar o depósito na conta da emenda.'] }],
       ['finalidade', 5, 'Educação', 'FNDE', 'Porto Aurora', 'Governo do estado', 'Construção de escola técnica para alunos de oito municípios.', 9000, { pago: .4, obra: 45, caixa: 1, instrumento: 1, nota: [-18, 2, 'Medição de 45% enviada; falta liberar a próxima parcela.'], prox: [7, 'Cobrar a liberação da parcela.'] }],
       ['bancada', -1, 'Transportes', 'MT', 'Pedra Alta', 'Governo do estado', 'Duplicação da rodovia entre o interior e a capital, aprovada em ata da bancada.', 28000, { impede: 'O órgão apontou impedimento técnico por falta de licença ambiental.', prox: [5, 'Reunir a bancada e o governo do estado para destravar a licença.'] }],
       ['saude', 0, 'Saúde', 'MS', '', 'Fundo Estadual de Saúde', 'Aparelho de radioterapia para o hospital do câncer.', 6000, { prox: [6, 'Pedir à secretaria estadual que cadastre a proposta.'], nota: [-9, 2, 'Indicação comunicada à secretaria estadual.'] }],
@@ -8680,7 +8704,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       ['saude', 6, 'Saúde', 'MS', '', 'Fundo Estadual de Saúde', 'Unidade móvel de mamografia para o interior do estado.', 1600, { nota: [-20, 2, 'Unidade em uso; gasto informado no relatório anual.'] }],
       ['especial', 1, 'Transportes', '', '', 'Governo do estado', 'Recuperação de pontes em rodovias estaduais.', 7000, { prox: [9, 'Acompanhar a análise do plano de trabalho.'], nota: [-11, 2, 'O governo do estado enviou o plano de trabalho.'] }],
       ['especial', 5, 'Defesa civil', '', 'Serra Clara', 'Prefeitura de Serra Clara', 'Drenagem contra enchentes na área central.', 3200, { obra: 60, prox: [14, 'Pedir o relatório da obra.'] }],
-      ['finalidade', 3, 'Desenvolvimento regional', 'MIDR', 'Várzea Nova', 'Consórcio de municípios do semiárido', 'Poços e adutora para o abastecimento de seis municípios.', 8000, { instrumento: 1, prox: [12, 'Saber a data da licitação.'] }],
+      ['finalidade', 3, 'Desenvolvimento regional', 'MIDR', 'Várzea Nova', 'Consórcio de municípios do semiárido', 'Poços e adutora para o abastecimento de seis municípios.', 8000, { demanda: 1, instrumento: 1, prox: [12, 'Saber a data da licitação.'] }],
       ['finalidade', 1, 'Segurança pública', 'MJSP', '', 'Governo do estado', 'Viaturas para a patrulha de proteção à mulher em todo o estado.', 2400, { prox: [10, 'Acompanhar a análise da proposta.'] }],
       ['finalidade', 6, 'Ciência e tecnologia', 'MCTI', '', 'Governo do estado', 'Internet em escolas rurais de 20 municípios.', 3000, { instrumento: 1, nota: [-20, 4, 'Instalação concluída nas 20 cidades.'] }],
       ['comissao', 2, 'Habitação', 'MCID', 'Lagoa Mansa', 'Prefeitura de Lagoa Mansa', 'Contenção de encostas e moradias para famílias em área de risco.', 12000, { prox: [-3, 'Confirmar se o empenho entra neste exercício.'], nota: [-15, 1, 'O presidente da comissão confirmou o destino na ata.'] }],
@@ -8699,7 +8723,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   }
   function bsEmendasExemplo({ cart, d, lanc, man, contato }) {
     const usados = new Set((D.carteira || []).map(x => x.codigo));
-    const dem = (D.demandas || []).find(x => x && x.exemplo && !x.cancelado && /acesso rural/.test(x.titulo || ''));
+    const dem = (D.demandas || []).find(x => x && x.exemplo && !x.cancelado && x.titulo === BS_DEM_PAR[PM.chave][0].o.titulo);
     (BS_EMENDAS_EXEMPLO[PM.chave] || BS_EMENDAS_EXEMPLO[PM.id]).forEach(([tipo, e, area, orgao, municipio, beneficiario, objeto, mil, o], i) => {
       const E = BS_FLUXOS[tipo].etapas, situacao = e < 0 ? BS_IMPEDIMENTO : E[e], fase = e < 0 ? 1 : bsFase(tipo, situacao), valor = mil * 1000, n = i + 1;
       const criado = d([-14, -60, -130, -210, -390][fase] - i), ano = d(fase === 4 ? -390 : -30).slice(0, 4);
@@ -10521,6 +10545,29 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     }
     return x;
   }
+  // [em análise, negada] por cargo, com andamento de exemplo
+  const BS_DEM_PAR = {
+    vereador: [
+      { o: { titulo: 'Academia ao ar livre para o grupo de idosos do bairro', categoria: 'Infraestrutura', orgao: 'Secretaria de Obras', quem: 'Associação de moradores (exemplo)', descricao: 'A associação pede aparelhos de ginástica na praça, onde o grupo de idosos já se reúne três vezes por semana.' },
+        conversa: 'Conversa com a associação na praça para escolher o local dos aparelhos.', doc: 'Recebido o abaixo-assinado com 180 nomes; anexado à emenda.' },
+      { o: { titulo: 'Lombada em avenida por onde passa ônibus', categoria: 'Mobilidade', orgao: 'Secretaria de Mobilidade', tipoDemanda: 'Ofício à prefeitura', quem: 'Comerciantes da avenida (exemplo)', descricao: 'Comerciantes pedem lombada em frente às lojas por causa da velocidade dos carros.', retorno: 'O estudo da secretaria reprovou a lombada por ser corredor de ônibus. Pedimos um radar educativo no lugar.' },
+        decisao: 'Seguir o estudo técnico e pedir outra solução para a velocidade.', aviso: 'Retorno feito por telefone aos comerciantes.' }],
+    estadual: [
+      { o: { titulo: 'Van adaptada para a associação de pessoas com deficiência', categoria: 'Assistência social', orgao: 'Secretaria Estadual de Assistência Social', quem: 'Associação de apoio à pessoa com deficiência (exemplo)', descricao: 'A associação atende 60 pessoas e pede uma van adaptada por emenda ao orçamento do estado.' },
+        conversa: 'Visita à associação para conhecer o atendimento e as rotas.', doc: 'Recebidos o estatuto, as certidões e três orçamentos da van.' },
+      { o: { titulo: 'Escola técnica estadual no município', categoria: 'Educação', orgao: 'Secretaria Estadual de Educação', tipoDemanda: 'Apoio a pleito', tipoDemandante: 'Prefeito(a)', quem: 'Prefeitura de Monte Claro (exemplo)', municipio: 'Monte Claro', descricao: 'A prefeitura oferece um prédio para receber uma escola técnica do estado.', retorno: 'A secretaria informou que o número de alunos da região não alcança o mínimo para uma unidade nova. Sugerimos pedir turmas técnicas na escola estadual que já existe.' },
+        decisao: 'Trocar o pedido por turmas técnicas na escola estadual.', aviso: 'Retorno feito à chefia de gabinete da prefeitura.' }],
+    federal: [
+      { o: { titulo: 'Van para levar pacientes à hemodiálise', categoria: 'Saúde', orgao: 'Ministério da Saúde', tipoDemandante: 'Secretário(a)', quem: 'Secretaria de Saúde de Serra Clara (exemplo)', municipio: 'Serra Clara', descricao: 'Pacientes viajam 90 km três vezes por semana. A secretaria pede emenda ao orçamento da União para comprar a van.' },
+        conversa: 'Conversa com a secretária sobre o número de pacientes e as rotas.', doc: 'Recebido o ofício com a lista de rotas; enviado à assessoria de orçamento.' },
+      { o: { titulo: 'Emenda para show na festa da cidade', categoria: 'Infraestrutura', orgao: 'Ministério das Cidades', tipoDemandante: 'Prefeito(a)', quem: 'Prefeitura de Monte Claro (exemplo)', municipio: 'Monte Claro', descricao: 'A prefeitura pede emenda para pagar o show principal da festa.', retorno: 'O mandato destina as emendas deste ano a saúde, educação e obras. Sugerimos o edital de cultura do governo federal.' },
+        decisao: 'Emendas deste ano só para saúde, educação e obras.', aviso: 'Retorno feito por telefone ao gabinete da prefeitura.' }],
+    senador: [
+      { o: { titulo: 'Poços e adutora para seis municípios do semiárido', categoria: 'Infraestrutura', orgao: 'Ministério das Cidades', tipoDemandante: 'Prefeito(a)', quem: 'Consórcio de municípios do semiárido (exemplo)', municipio: 'Várzea Nova', descricao: 'Seis prefeitos pedem emenda para poços e uma adutora que atenda toda a região.' },
+        conversa: 'Reunião com os seis prefeitos para definir o traçado e a contrapartida.', doc: 'Recebido o projeto básico assinado pelo consórcio.' },
+      { o: { titulo: 'Relatoria do projeto sobre consórcios públicos', categoria: 'Infraestrutura', orgao: 'Ministério das Cidades', tipoDemanda: 'Proposição', quem: 'Associação estadual de municípios (exemplo)', municipio: '', descricao: 'A associação pede que o mandato assuma a relatoria do projeto na Comissão de Assuntos Econômicos.', retorno: 'A comissão já tinha escolhido outro relator. O mandato vai apresentar as sugestões da associação como emendas ao projeto.' },
+        decisao: 'Apresentar as sugestões da associação como emendas.', aviso: 'Retorno feito por telefone à diretoria da associação.' }]
+  };
   function bsSemearExemplos(novas) {
     const nasc = new Set(novas || BS_NOVAS);
     const H = pd(hoje()), d = n => iso(addDays(H, n)), agora = agoraS(), uf = ufTitular();
@@ -10537,6 +10584,22 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     const contato = re => (D.contatos.find(c => c.exemplo && !c.cancelado && re.test(c.nome || '')) || { id: null }).id;
     // só as emendas: troca de cargo ou lista nova de exemplos, sem refazer o resto
     if (novas === 'emendas') { bsEmendasExemplo({ cart, d, lanc, man, contato }); return; }
+    const ddef = () => (SCHEMA.demanda.def ? SCHEMA.demanda.def() : {});
+    const dem = (o, hist) => {
+      const x = base(Object.assign(ddef(), { bairro: BN[0], orgao: ORGAOS[1], resolvidoEm: null, solicitante: null, quem: '', tipoDemandante: 'Entidade', tipoDemanda: 'Emenda', canal: 'Ofício', municipio: 'Campo Sereno', vinculo: '', retorno: '', retornoEm: '', desfecho: '' }, o));
+      x.id = nextId('demandas'); x.protocolo = bsProxProtocolo(x.abertura); x.hist = hist; x.criadoEm = x.abertura;
+      D.demandas.push(x); ev('demandas', x); return x;
+    };
+    // uma em análise, ligada a uma emenda do quadro, e uma negada, próprias do cargo
+    const parDemandas = () => {
+      const [a, n] = BS_DEM_PAR[PM.chave];
+      const x = dem(Object.assign({ prioridade: 'Alta', status: 'Em análise', responsavel: 2, abertura: d(-18), prazo: d(10) }, a.o),
+        [auto(d(-18), 'Cadastro', 'Cadastrada como Nova'), man(d(-16), 'Contato ou conversa', 2, a.conversa), auto(d(-15), 'Mudança de situação', 'Situação: Nova → Em análise'), man(d(-5), 'Documento ou ofício', 3, a.doc)]);
+      dem(Object.assign({ prioridade: 'Média', status: 'Arquivada', desfecho: 'Negada', responsavel: 4, abertura: d(-40), prazo: d(-12), retornoEm: d(-14) }, n.o),
+        [auto(d(-40), 'Cadastro', 'Cadastrada como Nova'), man(d(-30), 'Decisão do parlamentar', 1, n.decisao), man(d(-14), 'Retorno ao demandante', 4, n.aviso), auto(d(-14), 'Mudança de situação', 'Situação: Nova → Negada')]);
+      return x;
+    };
+    if (novas === 'demandas') return parDemandas();
     // contatos
     const cdef = () => (SCHEMA.contato.def ? SCHEMA.contato.def() : {});
     const C = {};
@@ -10562,16 +10625,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       D.municipios.push(x); ev('municipios', x);
     }
     // demandas
-    const ddef = () => (SCHEMA.demanda.def ? SCHEMA.demanda.def() : {});
-    const dem = (o, hist) => {
-      const x = base(Object.assign(ddef(), { bairro: BN[0], orgao: ORGAOS[1], resolvidoEm: null, solicitante: C.pref.id, quem: 'Prefeitura de Vale Serena (exemplo)', tipoDemandante: 'Prefeito(a)', tipoDemanda: 'Emenda', canal: 'Ofício', municipio: 'Vale Serena (exemplo)', vinculo: '', retorno: '', retornoEm: '', desfecho: '' }, o));
-      x.id = nextId('demandas'); x.protocolo = bsProxProtocolo(x.abertura); x.hist = hist; x.criadoEm = x.abertura;
-      D.demandas.push(x); ev('demandas', x); return x;
-    };
-    const dAberta = dem({ titulo: 'Recurso para pavimentação de acesso rural (exemplo)', categoria: D_CATS[1] || D_CATS[0], prioridade: 'Alta', status: 'Em análise', responsavel: 2, abertura: d(-18), prazo: d(10), descricao: 'Exemplo: a prefeitura pede apoio para recuperar a estrada que liga o distrito à sede.' },
-      [auto(d(-18), 'Cadastro', 'Cadastrada como Nova'), man(d(-16), 'Contato ou conversa', 2, 'Exemplo: conversa com o prefeito para entender o trecho e a estimativa de custo.'), auto(d(-15), 'Mudança de situação', 'Situação: Nova → Em análise'), man(d(-5), 'Documento ou ofício', 3, 'Exemplo: recebido o ofício com o projeto básico; encaminhado para análise da equipe técnica.')]);
-    dem({ titulo: 'Apoio para reforma de quadra coberta (exemplo)', categoria: D_CATS[3] || D_CATS[0], prioridade: 'Média', status: 'Arquivada', desfecho: 'Negada', responsavel: 4, abertura: d(-40), prazo: d(-12), retornoEm: d(-14), retorno: 'Exemplo: explicamos que o recurso deste ano já estava comprometido e sugerimos reapresentar o pedido no próximo orçamento.', descricao: 'Exemplo: pedido de recurso para cobertura e piso da quadra municipal.' },
-      [auto(d(-40), 'Cadastro', 'Cadastrada como Nova'), man(d(-30), 'Decisão do parlamentar', 1, 'Exemplo: sem espaço no orçamento deste ano para novas indicações de esporte.'), man(d(-14), 'Retorno ao demandante', 4, 'Exemplo: retorno feito por telefone à chefia de gabinete da prefeitura.'), auto(d(-14), 'Mudança de situação', 'Situação: Nova → Negada')]);
+    const dAberta = parDemandas();
     // carteira
     if (nasc.has('carteira')) bsEmendasExemplo({ cart, d, lanc, man, contato });
     // reunião
@@ -10589,9 +10643,84 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   function bsPorEmendas() {
     if ((D.carteira || []).some(x => x && x.exemplo && !x.cancelado)) return 0;
     const antes = D.carteira.length; bsSemearExemplos('emendas'); tirarFoto();
-    D.ajustes.emendasEx = 'v3:' + PERFIL_ID; D.ajustes.emendasExDia = T0;
+    D.ajustes.emendasEx = 'v4:' + PERFIL_ID; D.ajustes.emendasExDia = T0;
     registrar('trilha', 'Migração de dados', { nome: 'Emendas de exemplo do cargo' }, { cargo: PERFIL_ID, exemplosIncluidos: D.carteira.length - antes, exemplo: true });
     return D.carteira.length - antes;
+  }
+  /* Demandas de exemplo do cargo. As reconhecidas de outro cargo (ou de lista antiga) saem do quadro: sem alteração, são
+     refeitas; se alguém mexeu, ficam guardadas em D.demandasGuardadas e voltam com o cargo delas. As do usuário não mudam. */
+  function bsAcertarDemandas() {
+    const cargo = PERFIL_ID, prod = AMBIENTE.k === 'producao', limpo = !!D.ajustes.exemplosLimpos, primeira = !D.ajustes.demandasEx;
+    const S = seed(), CAMPOS = ['categoria', 'solicitante', 'responsavel'], cat = new Map();
+    for (const c of S.demandasCatalogo) { if (!cat.has(c.d.titulo)) cat.set(c.d.titulo, []); cat.get(c.d.titulo).push(c); }
+    const recep = new Map(Object.entries(DEM_RECEPCAO).map(([c, l]) => [l[11][0], { cargo: c, l }]));
+    const par = new Map(Object.entries(BS_DEM_PAR).flatMap(([c, l]) => l.map((p, i) => [p.o.titulo, { cargo: c, i }])));
+    ['Recurso para pavimentação de acesso rural (exemplo)', 'Apoio para reforma de quadra coberta (exemplo)'].forEach((t, i) => par.set(t, { cargo: '', i }));
+    const usoReal = new Set((D.registro || []).filter(e => e.ref && e.ref.demanda && !(e.dados && e.dados.exemplo === true)).map(e => e.ref.demanda));
+    const mexida = d => usoReal.has(d.id) || (d.exemplo ? !(d.hist && d.hist[0] && d.hist[0].reg === d.upd) : /T\d/.test(String(d.upd || '')) || !!(d.hist && d.hist.length));
+    const alvo = new Set(S.demandas.map(d => d.titulo)), fica = [], guarda = [], paresFora = []; let saiu = 0, trocou = 0, vivasEx = 0;
+    const ligada = d => (D.carteira || []).some(x => x.demandaId === d.id) || (D.reunioes || []).some(x => x.demandaId === d.id) || (D.visitas || []).some(v => v.demanda === d.id);
+    for (const d of D.demandas) {
+      if (d.cancelado) { fica.push(d); continue; }
+      const rc = recep.get(d.titulo), pr = d.exemplo && par.get(d.titulo);
+      const cs = (cat.get(d.titulo) || []).filter(c => CAMPOS.every(k => JSON.stringify(c.d[k]) === JSON.stringify(d[k])));
+      if (pr) {
+        vivasEx++;
+        if (pr.cargo === cargo) fica.push(d);
+        else if (!mexida(d)) { paresFora.push({ d, i: pr.i }); saiu++; }
+        else if (prod) fica.push(d); else guarda.push(Object.assign({}, { cargo: pr.cargo, d }));
+      } else if (rc && (D.visitas || []).some(v => v.demanda === d.id && v.resumo === rc.l[9])) {
+        vivasEx++; fica.push(d);
+        const l = DEM_RECEPCAO[cargo];
+        // senador usava o atendimento do deputado federal
+        if (rc.cargo !== cargo && !mexida(d)) {
+          for (const v of D.visitas) if (v.demanda === d.id && v.resumo === rc.l[9]) {
+            v.resumo = l[9]; v.encaminhamento = l[10];
+            for (const k of D.checkins || []) if (k.visita === v.id && k.relato === rc.l[2]) k.relato = l[2];
+          }
+          d.titulo = l[11][0]; d.categoria = l[11][1]; d.orgao = l[11][2]; d.descricao = l[9]; trocou++;
+        }
+      } else if (cs.length) {
+        vivasEx++;
+        const doCargo = cs.some(c => c.cargo === cargo), mex = mexida(d);
+        if (doCargo && (mex || alvo.has(d.titulo))) fica.push(d);
+        else if (mex || ligada(d)) { if (prod || doCargo) fica.push(d); else guarda.push({ cargo: cs[0].cargo, d }); }
+        else saiu++;
+      } else fica.push(d);
+    }
+    const volta = (D.demandasGuardadas || []).filter(g => g.cargo === cargo).map(g => g.d);
+    // a guardada que volta toma o lugar do exemplo igual que a troca de cargo já tenha posto
+    for (const v of volta) { const i = fica.findIndex(d => d.titulo === v.titulo && !d.cancelado && !mexida(d) && !ligada(d)); if (i >= 0) fica.splice(i, 1); }
+    const por = !limpo && (saiu + guarda.length > 0 || (!prod && (vivasEx > 0 || primeira)));
+    const usados = new Set([...fica, ...volta, ...guarda.map(g => g.d), ...(D.demandasGuardadas || []).map(g => g.d)].map(d => d.id)), todos = new Set([...D.demandas, ...volta, ...(D.demandasGuardadas || []).map(g => g.d), ...S.demandas].map(d => +d.id || 0));
+    let prox = Math.max(0, ...todos), entrou = 0;
+    const renum = x => { x.id = ++prox; x.protocolo = `DEM-${String(x.abertura).slice(0, 4)}-${pad(x.id).padStart(4, '0')}`; };
+    const ids = new Set(fica.map(d => d.id));
+    for (const d of volta) { if (ids.has(d.id)) renum(d); ids.add(d.id); }
+    const novas = [];
+    if (por) {
+      const tem = new Set([...fica, ...volta].map(d => d.titulo));
+      for (const y of S.demandas) if (!tem.has(y.titulo)) {
+        const x = Object.assign(JSON.parse(JSON.stringify(y)), { uid: bsUid(), upd: '' });
+        if (usados.has(x.id)) { x.seedId = x.id; renum(x); }
+        novas.push(x); entrou++;
+      }
+    }
+    const outras = (D.demandasGuardadas || []).filter(g => g.cargo !== cargo).concat(guarda);
+    if (outras.length || D.demandasGuardadas) D.demandasGuardadas = outras;
+    D.demandas = [...novas, ...volta, ...fica];
+    // o par com andamento: refeito para o cargo, e o que apontava para o antigo passa a apontar para o novo
+    if (por && ![...fica, ...volta].some(d => d.exemplo && (par.get(d.titulo) || {}).cargo === cargo)) {
+      const antes = D.demandas.length; bsSemearExemplos('demandas');
+      const novos = D.demandas.slice(antes); entrou += novos.length;
+      for (const { d, i } of paresFora) for (const c of ['reunioes', 'carteira']) for (const x of D[c] || []) if (x.demandaId === d.id) x.demandaId = novos[i].id;
+    }
+    D.ajustes.demandasEx = 'v6:' + cargo;
+    if (!(saiu || trocou || entrou || guarda.length || volta.length)) return false;
+    tirarFoto();
+    if (typeof foto === 'function' && SNAP) { SNAP = foto(); SNAP_D = D; }
+    registrar('trilha', 'Migração de dados', { nome: 'Demandas de exemplo do cargo' }, { cargo, exemplosTrocados: saiu + trocou, exemplosIncluidos: entrou, guardadas: guarda.length, devolvidas: volta.length, exemplo: true });
+    return true;
   }
   // dia da renovação + versão das demandas de exemplo: uma versão nova renova no mesmo dia em que é publicada
   const BS_DEM_DIA = T0 + '#v5';
@@ -10618,8 +10747,8 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       const S = seed(), feitos = {};
       for (const c of ['demandas', 'proposicoes', 'emendas']) {
         const fora = new Set(troca.ids[c] || []); if (!fora.size || !Array.isArray(D[c]) || !Array.isArray(S[c])) continue;
-        const resto = D[c].filter(x => !fora.has(x.id)), usados = new Set(resto.map(x => x.id));
-        let prox = Math.max(0, ...resto.map(x => +x.id || 0), ...S[c].map(x => +x.id || 0));
+        const resto = D[c].filter(x => !fora.has(x.id)), guard = c === 'demandas' ? (D.demandasGuardadas || []).map(g => g.d) : [], usados = new Set([...resto, ...guard].map(x => x.id));
+        let prox = Math.max(0, ...[...resto, ...guard].map(x => +x.id || 0), ...S[c].map(x => +x.id || 0));
         const novos = S[c].map(y => {
           const x = Object.assign(JSON.parse(JSON.stringify(y)), { uid: bsUid(), upd: '' });
           if (usados.has(x.id)) { x.seedId = x.id; x.id = ++prox; if (c === 'demandas') x.protocolo = `DEM-${String(x.abertura).slice(0, 4)}-${pad(x.id).padStart(4, '0')}`; }
@@ -10650,6 +10779,8 @@ td.bs-acoes{white-space:nowrap;text-align:right}
         x.situacao = e; mud = true;
       }
     }
+    // antes das renovações por data: as demandas de exemplo acompanham o cargo
+    if (D.ajustes.exemplosV21 && D.ajustes.demandasEx !== 'v6:' + PERFIL_ID && (abrindo === true || !D.ajustes.demandasEx)) { bsAcertarDemandas(); mud = true; }
     if (!D.ajustes.demandasV2) {
       // exemplos antigos intocados (74 demandas geradas): troca pelas demandas de exemplo atuais, uma por situação.
       // Só quando ninguém usou o sistema; as demandas ligadas a visitas da recepção ficam.
@@ -10736,7 +10867,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       D.ajustes.demExDia = T0; mud = true;
     }
     // emendas de exemplo que ninguém mexeu acompanham o cargo e a versão da lista; as demais ficam como estão
-    const emEx = 'v3:' + PERFIL_ID;
+    const emEx = 'v4:' + PERFIL_ID;
     if (D.ajustes.exemplosV21 && D.ajustes.emendasEx !== emEx && (abrindo === true || !D.ajustes.emendasEx)) {
       const fora = new Set((D.carteira || []).filter(bsEmendaIntocada).map(x => x.id));
       if (fora.size) {
@@ -10759,6 +10890,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       else D.ajustes.exemplosV21 = 'não semeado';
       mud = true;
     }
+    if (D.ajustes.exemplosV21 && D.ajustes.demandasEx !== 'v6:' + PERFIL_ID && (abrindo === true || !D.ajustes.demandasEx)) { bsAcertarDemandas(); mud = true; }
     // teste e homologação: quem já usava o sistema antes dos exemplos ficava com o quadro vazio. As emendas entram uma
     // única vez; se forem retiradas depois, não voltam. Em produção, só pelo botão da tela vazia.
     if (AMBIENTE.k !== 'producao' && !D.ajustes.emendasDemo) { bsPorEmendas(); D.ajustes.emendasDemo = 1; mud = true; }
