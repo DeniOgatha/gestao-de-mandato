@@ -8592,51 +8592,113 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   })();
   const BS_IMPEDIMENTO = 'Impedimento técnico';
 
-  // emendas de exemplo além das 4 do núcleo: o quadro mostra todas as etapas com algum recurso, conforme o cargo
-  function bsEmendasExtra({ cart, d, lanc, man }) {
-    const cod = n => ({ codigo: `EX-2026-${String(n).padStart(3, '0')}`, numEmenda: `EX-${String(n).padStart(4, '0')}`, exercicio: 'LOA 2026' });
-    const nota = (n, a, t) => [man(d(n), 'Contato ou conversa', a, t)];
-    if (PM.id === 'federal') {
-      cart(Object.assign(cod(5), { tipo: 'saude', orgao: 'MS', area: 'Saúde', gnd: BS_GND[0], municipio: 'Campo Sereno', beneficiario: 'Fundo Municipal de Saúde de Campo Sereno', objeto: 'Exemplo: custeio da média e alta complexidade no hospital municipal.', indicado: 300000, situacao: 'Indicada', criadoEm: d(-12), proxVerif: d(6), proximo: 'Pedir à secretaria que cadastre a proposta no sistema do ministério.' }), [], [], nota(-9, 2, 'Exemplo: indicação comunicada à secretária de Saúde por telefone.'));
-      cart(Object.assign(cod(6), { tipo: 'saude', orgao: 'MS', area: 'Saúde', gnd: BS_GND[0], municipio: 'Vale Serena (exemplo)', beneficiario: 'Fundo Municipal de Saúde de Vale Serena (exemplo)', objeto: 'Exemplo: custeio do centro de especialidades e do transporte de pacientes.', indicado: 180000, situacao: 'Cadastro da proposta no InvestSUS', criadoEm: d(-35), proxVerif: d(-1), proximo: 'Cobrar o número da proposta cadastrada.' }), [], [], nota(-20, 3, 'Exemplo: a secretaria informou que vai cadastrar a proposta até o fim do mês.'));
-      cart(Object.assign(cod(7), { tipo: 'saude', orgao: 'MS', area: 'Saúde', gnd: BS_GND[0], municipio: 'Campo Sereno', beneficiario: 'Fundo Municipal de Saúde de Campo Sereno', objeto: 'Exemplo: compra de medicamentos da farmácia básica.', indicado: 200000, situacao: 'Repasse ao fundo municipal', criadoEm: d(-150), proxVerif: d(25) }), [lanc('2026NE000412', d(-70), 200000, 3)], [lanc('2026OB000533', d(-21), 200000, 3)], []);
-      cart(Object.assign(cod(8), { tipo: 'especial', area: 'Mobilidade', gnd: BS_GND[1], municipio: 'Campo Sereno', beneficiario: 'Prefeitura de Campo Sereno', objeto: 'Exemplo: recapeamento das avenidas do centro e sinalização.', indicado: 350000, situacao: 'Plano de trabalho enviado (Transferegov)', criadoEm: d(-28), proxVerif: d(9), proximo: 'Acompanhar a análise do plano de trabalho.' }), [], [], nota(-11, 2, 'Exemplo: a prefeitura enviou o plano de trabalho; prazo de análise de 30 dias.'));
-      cart(Object.assign(cod(9), { tipo: 'especial', area: 'Esporte e lazer', gnd: BS_GND[1], municipio: 'Vale Serena (exemplo)', beneficiario: 'Prefeitura de Vale Serena (exemplo)', objeto: 'Exemplo: construção de praça com academia ao ar livre e iluminação.', indicado: 250000, situacao: 'Depósito na conta específica', criadoEm: d(-130), proxVerif: d(14) }), [lanc('2026NE000287', d(-60), 250000, 3)], [lanc('2026OB000301', d(-8), 250000, 3)], nota(-8, 4, 'Exemplo: depósito confirmado na conta da emenda; prefeitura vai abrir a licitação.'));
-      cart(Object.assign(cod(10), { tipo: 'finalidade', orgao: 'FNDE', area: 'Educação', gnd: BS_GND[1], municipio: 'Vale Serena (exemplo)', beneficiario: 'Prefeitura de Vale Serena (exemplo)', objeto: 'Exemplo: aquisição de ônibus escolar para a zona rural.', indicado: 480000, situacao: 'Instrumento assinado', instrumento: 'Termo de compromisso de exemplo', vigIni: d(-40), vigFim: d(325), criadoEm: d(-200), proxVerif: d(12) }), [lanc('2026NE000198', d(-45), 480000, 3)], [], []);
-      cart(Object.assign(cod(11), { tipo: 'comissao', area: 'Agricultura', gnd: BS_GND[1], municipio: 'Campo Sereno', beneficiario: 'Prefeitura de Campo Sereno', objeto: 'Exemplo: patrulha mecanizada para estradas vicinais (trator, grade e caçamba).', indicado: 900000, situacao: 'Proposta aceita pelo órgão', criadoEm: d(-90), proxVerif: d(-3), proximo: 'Confirmar se o empenho entra ainda neste exercício.', responsavel: 4 }), [], [], nota(-15, 1, 'Exemplo: o presidente da comissão confirmou o destino na ata.'));
-      cart(Object.assign(cod(12), { tipo: 'pleito', area: 'Assistência social', gnd: BS_GND[1], municipio: 'Vale Serena (exemplo)', beneficiario: 'Prefeitura de Vale Serena (exemplo)', objeto: 'Exemplo: pedido de veículo para o conselho tutelar pelo programa do ministério.', indicado: 160000, situacao: 'Em avaliação no ministério', criadoEm: d(-25), proxVerif: d(4), proximo: 'Ligar para a assessoria do órgão e saber o resultado da seleção.' }), [], [], nota(-6, 3, 'Exemplo: ofício protocolado; o programa divulga a lista de selecionados em janeiro.'));
-      return;
-    }
-    const et = BS_FLUXOS.impositiva.etapas, pl = BS_FLUXOS.pleito.etapas;
-    const E = k => et.find(s => ({ ind: /^Indicada/, ana: /^Análise/, conv: /^Convênio/, emp: /^Empenhada/, pag: /^Paga/, exe: /^Em execução/, fim: /^Concluída/ })[k].test(s)) || et[1];
-    const ver = PM.id === 'vereador', onde = ver ? 'Campo Sereno' : 'Vale Serena (exemplo)';
-    const L = ver ? [
-      [5, 'ind', 'Iluminação', 'Secretaria de Obras', 'Exemplo: troca da iluminação da praça do bairro por lâmpadas de LED.', 60000],
-      [6, 'ana', 'Saúde', 'Secretaria Municipal de Saúde', 'Exemplo: reforma da unidade de saúde do bairro (telhado e pintura).', 120000],
-      [7, 'ana', 'Educação', 'Secretaria Municipal de Educação', 'Exemplo: brinquedos e mobiliário para a creche municipal.', 45000],
-      [8, 'emp', 'Esporte e lazer', 'Secretaria de Esportes', 'Exemplo: academia ao ar livre na praça central.', 80000],
-      [9, 'pag', 'Bem-estar animal', 'Secretaria de Meio Ambiente', 'Exemplo: mutirão de castração de cães e gatos.', 40000],
-      [10, 'exe', 'Infraestrutura urbana', 'Secretaria de Obras', 'Exemplo: calçamento de duas ruas sem pavimento no bairro.', 150000],
-      [11, 'fim', 'Assistência social', 'Secretaria de Assistência Social', 'Exemplo: equipamentos para o centro de convivência do idoso.', 35000]
-    ] : [
-      [5, 'ind', 'Educação', 'Secretaria Estadual de Educação', 'Exemplo: reforma da quadra e dos banheiros da escola estadual.', 300000],
-      [6, 'ana', 'Saúde', 'Secretaria Estadual de Saúde', 'Exemplo: equipamentos para o centro cirúrgico do hospital regional.', 650000],
-      [7, 'conv', 'Agricultura', 'Secretaria Estadual de Agricultura', 'Exemplo: recuperação de estradas vicinais com convênio com o município.', 500000],
-      [8, 'emp', 'Assistência social', 'Secretaria Estadual de Assistência Social', 'Exemplo: apoio à entidade que atende pessoas com deficiência.', 200000],
-      [9, 'pag', 'Bem-estar animal', 'Secretaria Estadual de Meio Ambiente', 'Exemplo: unidade móvel de castração para a região.', 250000],
-      [10, 'exe', 'Infraestrutura urbana', 'Secretaria Estadual de Cidades', 'Exemplo: pavimentação de acesso a bairro na entrada da cidade.', 800000],
-      [11, 'fim', 'Saúde', 'Secretaria Estadual de Saúde', 'Exemplo: compra de ambulância para o transporte de pacientes.', 280000]
-    ];
-    const ordem = ['ind', 'ana', 'conv', 'emp', 'pag', 'exe', 'fim'];
-    for (const [n, k, area, ben, obj, v] of L) {
-      const i = ordem.indexOf(k), emp = i >= 3, pago = i >= 4, prazo = [6, -2, 10, 15, 20, 30, 0][i];
-      const muni = n % 2 ? onde : 'Campo Sereno';
-      cart(Object.assign(cod(n), { tipo: 'impositiva', area, gnd: BS_GND[1], municipio: muni, beneficiario: ben, objeto: obj, indicado: v, situacao: E(k), criadoEm: d(-20 - i * 25), proxVerif: k === 'fim' ? '' : d(prazo), entrega: k === 'fim' ? d(-9) : '', pctObra: k === 'exe' ? 60 : '', dataMedicao: k === 'exe' ? d(-12) : '', proximo: k === 'ana' ? 'Cobrar o parecer da análise técnica.' : '' }),
-        emp ? [lanc(`2026NE${String(700 + n).padStart(6, '0')}`, d(-15 - i * 10), v, 3)] : [], pago ? [lanc(`2026OB${String(800 + n).padStart(6, '0')}`, d(-8 - i * 5), k === 'pag' ? Math.round(v / 2) : v, 3)] : [],
-        k === 'ana' ? nota(-10, 2, 'Exemplo: a área técnica pediu orçamento atualizado para dar o parecer.') : []);
-    }
-    cart(Object.assign(cod(12), { tipo: 'pleito', area: ver ? 'Educação' : 'Mobilidade', gnd: BS_GND[1], municipio: 'Campo Sereno', beneficiario: ver ? 'Prefeitura de Campo Sereno' : 'Governo do estado', objeto: ver ? 'Exemplo: pedido de cobertura da quadra da escola municipal.' : 'Exemplo: pedido de duplicação do trecho urbano da rodovia estadual.', indicado: ver ? 220000 : 2500000, situacao: pl[1], criadoEm: d(-30), proxVerif: d(5), proximo: 'Saber se o pedido entrou no planejamento do próximo ano.' }), [], [], nota(-7, 1, 'Exemplo: ofício entregue em reunião com o Executivo.'));
+  // Emendas de exemplo: 15 por cargo, uma lista para cada um (senador não é deputado: valores e alcance são outros).
+  // [tipo, etapa, área, órgão, município, beneficiário, objeto, valor em mil, detalhes]
+  // detalhes: custeio, pago (fração), obra (%), prox [dias, texto], nota [dias, autor, texto], impede [texto], demanda (liga à demanda de exemplo)
+  const BS_EMENDAS_EXEMPLO = {
+    vereador: [
+      ['impositiva', 1, 'Saúde', 'SMS', 'Campo Sereno', 'Fundo Municipal de Saúde', 'Compra de insumos e curativos para as unidades básicas de saúde.', 120, { custeio: 1, contato: 1, prox: [-2, 'Cobrar o parecer da secretaria de Saúde.'], nota: [-10, 2, 'A área técnica pediu orçamento atualizado para dar o parecer.'] }],
+      ['impositiva', 2, 'Infraestrutura urbana', 'SMO', 'Campo Sereno', 'Secretaria de Obras', 'Cascalhamento e drenagem do acesso rural ao distrito.', 90, { demanda: 1, prox: [20, 'Saber a data de início do serviço.'] }],
+      ['impositiva', 4, 'Educação', 'SME', 'Campo Sereno', 'Escola municipal do Centro', 'Reforma dos banheiros e da cozinha da escola.', 110, { pago: .5, obra: 60, nota: [-12, 3, 'Visita à obra: banheiros prontos, falta a cozinha.'], prox: [12, 'Pedir a próxima medição.'] }],
+      ['impositiva', -1, 'Infraestrutura urbana', 'SMO', 'Campo Sereno', 'Secretaria de Obras', 'Passarela para pedestres sobre o córrego do bairro.', 85, { impede: 'A prefeitura apontou impedimento: falta projeto executivo e licença ambiental.', prox: [5, 'Decidir se o valor vai para outro objeto antes do prazo.'] }],
+      ['impositiva', 0, 'Infraestrutura urbana', 'SMO', 'Campo Sereno', 'Secretaria de Obras', 'Iluminação de LED na praça e no ponto de ônibus.', 60, { prox: [6, 'Confirmar se a indicação entrou na lista enviada à prefeitura.'] }],
+      ['impositiva', 0, 'Saúde', 'SMS', 'Campo Sereno', 'Unidade básica do Jardim América', 'Cadeira odontológica e compressor para o consultório.', 35, { nota: [-6, 2, 'A coordenadora da unidade enviou a lista de equipamentos.'], prox: [9, 'Anexar três orçamentos.'] }],
+      ['impositiva', 1, 'Educação', 'SME', 'Campo Sereno', 'Creche municipal', 'Brinquedos de parquinho e mobiliário para o berçário.', 45, { prox: [10, 'Acompanhar a análise técnica.'] }],
+      ['impositiva', 1, 'Transportes', 'SMT', 'Campo Sereno', 'Secretaria de Trânsito', 'Faixa elevada e sinalização na frente da escola.', 40, { nota: [-8, 4, 'O setor de trânsito vai fazer a contagem de veículos na semana que vem.'], prox: [8, 'Pedir o resultado da contagem.'] }],
+      ['impositiva', 2, 'Esporte', 'SMEL', 'Campo Sereno', 'Secretaria de Esportes', 'Academia ao ar livre com aparelhos para idosos.', 80, { prox: [15, 'Saber quando sai a licitação.'] }],
+      ['impositiva', 2, 'Saúde', 'SMS', 'Campo Sereno', 'Fundo Municipal de Saúde', 'Aparelho de ultrassom portátil para o pré-natal.', 95, { prox: [18, 'Confirmar a entrega com a secretaria.'] }],
+      ['impositiva', 3, 'Meio ambiente', 'SMMA', 'Campo Sereno', 'Secretaria de Meio Ambiente', 'Mutirão de castração de cães e gatos.', 40, { custeio: 1, nota: [-5, 3, 'Mutirão marcado; 160 animais inscritos.'], prox: [14, 'Pedir o número de animais atendidos.'] }],
+      ['impositiva', 3, 'Assistência social', 'SMAS', 'Campo Sereno', 'Centro de convivência do idoso', 'Equipamentos para a cozinha e a sala de atividades.', 30, { prox: [22, 'Visitar o centro para ver os equipamentos.'] }],
+      ['impositiva', 4, 'Infraestrutura urbana', 'SMO', 'Campo Sereno', 'Secretaria de Obras', 'Calçamento de duas ruas sem pavimento no bairro.', 150, { pago: .35, obra: 35, prox: [16, 'Conferir a medição do mês.'] }],
+      ['impositiva', 5, 'Cultura', 'SMC', 'Campo Sereno', 'Banda municipal', 'Instrumentos e uniformes para a banda de alunos.', 25, { nota: [-20, 2, 'Instrumentos entregues na apresentação da banda.'] }],
+      ['pleito', 1, 'Educação', 'SME', 'Campo Sereno', 'Prefeitura de Campo Sereno', 'Pedido de cobertura da quadra da escola municipal.', 220, { nota: [-7, 1, 'Ofício entregue em reunião com a prefeitura.'], prox: [4, 'Saber se o pedido entra no orçamento do próximo ano.'] }]
+    ],
+    estadual: [
+      ['impositiva', 1, 'Saúde', 'SES', 'Campo Sereno', 'Fundo Municipal de Saúde de Campo Sereno', 'Insumos e exames para as unidades básicas de saúde.', 250, { custeio: 1, contato: 1, prox: [-2, 'Cobrar o parecer da secretaria estadual.'], nota: [-10, 2, 'A secretaria pediu o plano de aplicação atualizado.'] }],
+      ['impositiva', 3, 'Infraestrutura urbana', 'SEINFRA', 'Vale Serena (exemplo)', 'Prefeitura de Vale Serena', 'Pavimentação do acesso rural ao distrito.', 400, { demanda: 1, prox: [20, 'Acompanhar a licitação da prefeitura.'] }],
+      ['impositiva', 5, 'Educação', 'SEDUC', 'Campo Sereno', 'Escola estadual de Campo Sereno', 'Reforma da quadra e dos banheiros da escola.', 380, { pago: .5, obra: 60, nota: [-12, 3, 'A diretora enviou fotos: quadra pronta, faltam os banheiros.'], prox: [12, 'Pedir a próxima medição.'] }],
+      ['impositiva', -1, 'Saneamento', 'SEINFRA', 'Rio Sereno', 'Prefeitura de Rio Sereno', 'Galeria de águas pluviais no centro.', 700, { impede: 'A secretaria apontou impedimento: o projeto não tem licença ambiental.', prox: [5, 'Definir com a prefeitura se corrige o projeto ou troca o objeto.'] }],
+      ['impositiva', 0, 'Saúde', 'SES', 'Serra Clara', 'Santa Casa de Serra Clara', 'Mesas cirúrgicas e autoclave para o centro cirúrgico.', 300, { prox: [6, 'Pedir a documentação da entidade.'] }],
+      ['impositiva', 0, 'Cultura', 'SECULT', 'Monte Claro', 'Prefeitura de Monte Claro', 'Som, luz e poltronas para o teatro municipal.', 120, { nota: [-6, 2, 'O secretário de Cultura enviou a lista de equipamentos.'], prox: [9, 'Conferir os orçamentos.'] }],
+      ['impositiva', 1, 'Segurança pública', 'SSP', 'Porto Aurora', 'Polícia Militar em Porto Aurora', 'Duas viaturas para o policiamento da zona rural.', 320, { prox: [10, 'Acompanhar a análise da secretaria.'] }],
+      ['impositiva', 1, 'Agricultura', 'SEAGRI', 'Águas Mansas', 'Cooperativa de produtores de Águas Mansas', 'Tanques de resfriamento de leite para pequenos produtores.', 180, { nota: [-8, 4, 'Falta a certidão da cooperativa para seguir.'], prox: [-1, 'Cobrar a certidão da cooperativa.'] }],
+      ['impositiva', 2, 'Transportes', 'SEAGRI', 'Pedra Alta', 'Prefeitura de Pedra Alta', 'Recuperação de estradas vicinais usadas no transporte escolar.', 500, { instrumento: 1, prox: [15, 'Saber a previsão de empenho.'] }],
+      ['impositiva', 2, 'Assistência social', 'SEDS', 'Campo Sereno', 'Associação de apoio à pessoa com deficiência', 'Van adaptada para o transporte dos atendidos.', 240, { instrumento: 1, prox: [18, 'Saber a previsão de empenho.'] }],
+      ['impositiva', 3, 'Saúde', 'SES', 'Campo Sereno', 'Hospital Regional de Campo Sereno', 'Focos cirúrgicos e monitores para o centro cirúrgico.', 650, { prox: [17, 'Confirmar a data de entrega dos equipamentos.'] }],
+      ['impositiva', 4, 'Meio ambiente', 'SEMA', 'Colina Verde', 'Consórcio de municípios da região', 'Unidade móvel de castração para seis municípios.', 200, { nota: [-5, 3, 'O consórcio definiu a ordem de visita aos municípios.'], prox: [14, 'Pedir o calendário de atendimento.'] }],
+      ['impositiva', 5, 'Infraestrutura urbana', 'SEINFRA', 'Colina Verde', 'Prefeitura de Colina Verde', 'Pavimentação da entrada do bairro industrial.', 800, { pago: .35, obra: 35, prox: [16, 'Conferir a medição do mês.'] }],
+      ['impositiva', 6, 'Saúde', 'SES', 'Lagoa Mansa', 'Fundo Municipal de Saúde de Lagoa Mansa', 'Ambulância para o transporte de pacientes.', 280, { nota: [-20, 2, 'Ambulância entregue e em uso.'] }],
+      ['pleito', 1, 'Transportes', 'SEINFRA', 'Várzea Nova', 'Governo do estado', 'Pedido de trevo na rodovia estadual, na entrada da cidade.', 2500, { nota: [-7, 1, 'Ofício entregue em reunião na secretaria.'], prox: [4, 'Saber se a obra entra no planejamento do próximo ano.'] }]
+    ],
+    federal: [
+      ['saude', 3, 'Saúde', 'MS', 'Campo Sereno', 'Fundo Municipal de Saúde de Campo Sereno', 'Custeio da atenção primária: insumos e exames básicos.', 800, { custeio: 1, contato: 1, prox: [-2, 'Conferir no sistema do ministério se o empenho saiu.'], nota: [-15, 2, 'A secretária confirmou a publicação da portaria.'] }],
+      ['especial', 3, 'Infraestrutura urbana', '', 'Vale Serena (exemplo)', 'Prefeitura de Vale Serena', 'Pavimentação do acesso rural ao distrito.', 1200, { demanda: 1, prox: [20, 'Confirmar o depósito na conta da emenda.'] }],
+      ['finalidade', 5, 'Educação', 'FNDE', 'Campo Sereno', 'Prefeitura de Campo Sereno', 'Ampliação de escola municipal com quatro salas de aula.', 1500, { pago: .4, obra: 45, caixa: 1, instrumento: 1, nota: [-18, 2, 'Medição de 45% enviada; falta liberar a próxima parcela.'], prox: [7, 'Cobrar a liberação da parcela.'] }],
+      ['bancada', -1, 'Saneamento', 'MCID', 'Rio Sereno', 'Consórcio regional de saneamento', 'Rede de esgoto para três municípios, aprovada em ata da bancada.', 6000, { impede: 'O órgão apontou impedimento técnico por falta de licença ambiental.', prox: [5, 'Reunir o consórcio para apresentar a licença.'] }],
+      ['saude', 0, 'Saúde', 'MS', 'Serra Clara', 'Fundo Municipal de Saúde de Serra Clara', 'Van para levar pacientes à hemodiálise.', 320, { prox: [6, 'Pedir à secretaria que cadastre a proposta.'], nota: [-9, 2, 'Indicação comunicada à secretaria por telefone.'] }],
+      ['saude', 1, 'Saúde', 'MS', 'Porto Aurora', 'Fundo Municipal de Saúde de Porto Aurora', 'Custeio da Santa Casa para reduzir a fila de cirurgias eletivas.', 1000, { custeio: 1, prox: [-1, 'Cobrar o número da proposta cadastrada.'], nota: [-14, 3, 'A secretaria prometeu cadastrar a proposta até o fim do mês.'] }],
+      ['saude', 5, 'Saúde', 'MS', 'Rio Sereno', 'Fundo Municipal de Saúde de Rio Sereno', 'Aparelhos de ultrassom e de raio X para a policlínica.', 650, { prox: [25, 'Pedir a nota de compra dos aparelhos.'] }],
+      ['saude', 6, 'Saúde', 'MS', 'Lagoa Mansa', 'Fundo Municipal de Saúde de Lagoa Mansa', 'Duas ambulâncias para o transporte entre hospitais.', 500, { nota: [-20, 2, 'Ambulâncias em uso; gasto informado no relatório anual.'] }],
+      ['especial', 1, 'Infraestrutura urbana', '', 'Campo Sereno', 'Prefeitura de Campo Sereno', 'Recapeamento das avenidas do centro e sinalização.', 900, { prox: [9, 'Acompanhar a análise do plano de trabalho.'], nota: [-11, 2, 'A prefeitura enviou o plano de trabalho.'] }],
+      ['especial', 5, 'Esporte', '', 'Serra Clara', 'Prefeitura de Serra Clara', 'Praça com academia ao ar livre, quadra e iluminação.', 450, { obra: 60, prox: [14, 'Pedir fotos da obra.'] }],
+      ['finalidade', 3, 'Educação', 'FNDE', 'Vale Serena (exemplo)', 'Prefeitura de Vale Serena', 'Dois ônibus escolares para a zona rural.', 980, { instrumento: 1, prox: [12, 'Saber a data do pregão.'] }],
+      ['finalidade', 1, 'Segurança pública', 'MJSP', 'Colina Verde', 'Prefeitura de Colina Verde', 'Câmeras de monitoramento nas entradas da cidade.', 380, { prox: [10, 'Acompanhar a análise da proposta.'] }],
+      ['finalidade', 6, 'Agricultura', 'MAPA', 'Águas Mansas', 'Prefeitura de Águas Mansas', 'Trator e implementos para a agricultura familiar.', 420, { instrumento: 1, nota: [-20, 4, 'Trator entregue à associação de produtores.'] }],
+      ['comissao', 2, 'Desenvolvimento regional', 'MIDR', 'Pedra Alta', 'Prefeitura de Pedra Alta', 'Motoniveladora e caminhão para as estradas vicinais.', 1800, { prox: [-3, 'Confirmar se o empenho entra neste exercício.'], nota: [-15, 1, 'O presidente da comissão confirmou o destino na ata.'] }],
+      ['pleito', 1, 'Esporte', 'MESP', 'Monte Claro', 'Prefeitura de Monte Claro', 'Pedido de cobertura da quadra pelo programa do ministério.', 600, { prox: [4, 'Ligar para a assessoria do órgão e saber o resultado da seleção.'], nota: [-6, 3, 'Ofício protocolado no ministério.'] }]
+    ],
+    senador: [
+      ['saude', 3, 'Saúde', 'MS', 'Campo Sereno', 'Fundo Municipal de Saúde de Campo Sereno', 'Custeio do hospital regional, referência para 12 municípios.', 4000, { custeio: 1, contato: 1, prox: [-2, 'Conferir no sistema do ministério se o empenho saiu.'], nota: [-15, 2, 'A secretária confirmou a publicação da portaria.'] }],
+      ['especial', 3, 'Infraestrutura urbana', '', 'Vale Serena (exemplo)', 'Prefeitura de Vale Serena', 'Pavimentação do acesso rural que liga dois distritos à sede.', 2500, { demanda: 1, prox: [20, 'Confirmar o depósito na conta da emenda.'] }],
+      ['finalidade', 5, 'Educação', 'FNDE', 'Porto Aurora', 'Governo do estado', 'Construção de escola técnica para alunos de oito municípios.', 9000, { pago: .4, obra: 45, caixa: 1, instrumento: 1, nota: [-18, 2, 'Medição de 45% enviada; falta liberar a próxima parcela.'], prox: [7, 'Cobrar a liberação da parcela.'] }],
+      ['bancada', -1, 'Transportes', 'MT', 'Pedra Alta', 'Governo do estado', 'Duplicação da rodovia entre o interior e a capital, aprovada em ata da bancada.', 28000, { impede: 'O órgão apontou impedimento técnico por falta de licença ambiental.', prox: [5, 'Reunir a bancada e o governo do estado para destravar a licença.'] }],
+      ['saude', 0, 'Saúde', 'MS', '', 'Fundo Estadual de Saúde', 'Aparelho de radioterapia para o hospital do câncer.', 6000, { prox: [6, 'Pedir à secretaria estadual que cadastre a proposta.'], nota: [-9, 2, 'Indicação comunicada à secretaria estadual.'] }],
+      ['saude', 1, 'Saúde', 'MS', '', 'Fundo Estadual de Saúde', 'Leitos de UTI neonatal em três hospitais regionais.', 3500, { prox: [-1, 'Cobrar o número da proposta cadastrada.'], nota: [-14, 3, 'A secretaria estadual está fechando a lista de hospitais.'] }],
+      ['saude', 5, 'Saúde', 'MS', 'Rio Sereno', 'Fundo Municipal de Saúde de Rio Sereno', 'Custeio do SAMU regional, que atende nove municípios.', 2800, { custeio: 1, prox: [25, 'Pedir o relatório de atendimentos.'] }],
+      ['saude', 6, 'Saúde', 'MS', '', 'Fundo Estadual de Saúde', 'Unidade móvel de mamografia para o interior do estado.', 1600, { nota: [-20, 2, 'Unidade em uso; gasto informado no relatório anual.'] }],
+      ['especial', 1, 'Transportes', '', '', 'Governo do estado', 'Recuperação de pontes em rodovias estaduais.', 7000, { prox: [9, 'Acompanhar a análise do plano de trabalho.'], nota: [-11, 2, 'O governo do estado enviou o plano de trabalho.'] }],
+      ['especial', 5, 'Defesa civil', '', 'Serra Clara', 'Prefeitura de Serra Clara', 'Drenagem contra enchentes na área central.', 3200, { obra: 60, prox: [14, 'Pedir o relatório da obra.'] }],
+      ['finalidade', 3, 'Desenvolvimento regional', 'MIDR', 'Várzea Nova', 'Consórcio de municípios do semiárido', 'Poços e adutora para o abastecimento de seis municípios.', 8000, { instrumento: 1, prox: [12, 'Saber a data da licitação.'] }],
+      ['finalidade', 1, 'Segurança pública', 'MJSP', '', 'Governo do estado', 'Viaturas para a patrulha de proteção à mulher em todo o estado.', 2400, { prox: [10, 'Acompanhar a análise da proposta.'] }],
+      ['finalidade', 6, 'Ciência e tecnologia', 'MCTI', '', 'Governo do estado', 'Internet em escolas rurais de 20 municípios.', 3000, { instrumento: 1, nota: [-20, 4, 'Instalação concluída nas 20 cidades.'] }],
+      ['comissao', 2, 'Habitação', 'MCID', 'Lagoa Mansa', 'Prefeitura de Lagoa Mansa', 'Contenção de encostas e moradias para famílias em área de risco.', 12000, { prox: [-3, 'Confirmar se o empenho entra neste exercício.'], nota: [-15, 1, 'O presidente da comissão confirmou o destino na ata.'] }],
+      ['pleito', 1, 'Turismo', 'MTUR', '', 'Governo do estado', 'Pedido de apoio à sinalização da rota turística da serra.', 1500, { prox: [4, 'Ligar para a assessoria do órgão e saber o resultado da seleção.'], nota: [-6, 3, 'Ofício protocolado no ministério.'] }]
+    ]
+  };
+  // fases comuns a todos os tipos, para o quadro com todas as emendas juntas
+  const BS_FASES = ['Indicada', 'Em análise', 'Empenhada ou contratada', 'Paga ou em execução', 'Concluída'];
+  function bsFase(tipo, etapa) {
+    const E = BS_FLUXOS[tipo] ? BS_FLUXOS[tipo].etapas : BS_ETAPAS_GENERICAS.slice(0, -1), i = E.indexOf(etapa);
+    if (i < 0) return -1;
+    if (i === 0) return 0;
+    if (i === E.length - 1 || etapa === 'Objeto entregue') return 4;
+    if (/^Empenhad|^Instrumento|^Convênio|^Contratação/.test(etapa)) return 2;
+    return i < E.findIndex(s => /^Empenhad|^Instrumento/.test(s)) ? 1 : 3;
   }
+  function bsEmendasExemplo({ cart, d, lanc, man, contato }) {
+    const usados = new Set((D.carteira || []).map(x => x.codigo));
+    const dem = (D.demandas || []).find(x => x && x.exemplo && !x.cancelado && /acesso rural/.test(x.titulo || ''));
+    (BS_EMENDAS_EXEMPLO[PM.chave] || BS_EMENDAS_EXEMPLO[PM.id]).forEach(([tipo, e, area, orgao, municipio, beneficiario, objeto, mil, o], i) => {
+      const E = BS_FLUXOS[tipo].etapas, situacao = e < 0 ? BS_IMPEDIMENTO : E[e], fase = e < 0 ? 1 : bsFase(tipo, situacao), valor = mil * 1000, n = i + 1;
+      const criado = d([-14, -60, -130, -210, -390][fase] - i), ano = d(fase === 4 ? -390 : -30).slice(0, 4);
+      let codigo = `EX-${ano}-${String(n).padStart(3, '0')}`; if (usados.has(codigo)) codigo += 'B'; usados.add(codigo);
+      const semNE = fase < 2 || /^Convênio/.test(situacao), pago = fase < 3 ? 0 : o.pago || 1;
+      const nes = [], pgs = [], hist = [];
+      const lancar = (L, sig, dias, v, num) => { const dt = d(dias); L.push(lanc(`${dt.slice(0, 4)}${sig}${String(num).padStart(6, '0')}`, dt, v, 3)); };
+      if (!semNE) lancar(nes, 'NE', [0, 0, -12, -110, -300][fase] - i, valor, 400 + n * 7);
+      if (pago) lancar(pgs, 'OB', [0, 0, 0, -28, -200][fase] - i, Math.round(valor * pago), 600 + n * 11);
+      if (o.impede) hist.push(man(d(-6), 'Pendência identificada', 4, o.impede));
+      if (o.nota) hist.push(man(d(o.nota[0]), 'Contato ou conversa', o.nota[1], o.nota[2]));
+      cart({ codigo, numEmenda: `EX-${String(n).padStart(4, '0')}`, exercicio: `LOA ${ano}`, tipo, situacao, area, orgao, municipio, beneficiario, objeto, indicado: valor, gnd: BS_GND[o.custeio ? 0 : 1],
+        responsavel: 2 + i % 3, criadoEm: criado, proxVerif: o.prox ? d(o.prox[0]) : '', proximo: o.prox ? o.prox[1] : '', checagem: !o.impede, caixa: !!o.caixa,
+        instrumento: o.instrumento ? (/^impositiva$/.test(tipo) ? 'Convênio de exemplo' : 'Contrato de repasse de exemplo') : '', vigIni: o.instrumento ? d(fase === 4 ? -330 : -40) : '', vigFim: o.instrumento ? d(fase === 4 ? -15 : 325) : '',
+        pctObra: o.obra || '', dataMedicao: o.obra ? d(-12) : '', entrega: fase === 4 ? d(-20) : '',
+        contatoMun: o.contato ? contato(/^Secretária de Saúde/) : null, contatoOrgao: o.contato ? contato(/^(Assessoria|Secretaria).*\(exemplo\)$/) : null, demandaId: o.demanda && dem ? dem.id : null }, nes, pgs, hist);
+    });
+  }
+  // emenda de exemplo que ninguém mexeu: sem evento de uso no registro e sem alteração depois de criada
+  const bsEmendaIntocada = x => !!x && !!x.exemplo && !x.cancelado && !x.cancelada && !!(x.hist && x.hist[0] && x.hist[0].reg === x.upd)
+    && !(D.registro || []).some(e => e.ref && e.ref.carteira === x.id && !(e.dados && e.dados.exemplo === true));
   const BS_ETAPAS_GENERICAS = ['Indicada', 'Plano de trabalho cadastrado', 'Plano aprovado', 'Empenhada', 'Paga', 'Em execução', 'Concluída', 'Impedimento técnico'];
   const BS_MAPA_ETAPAS = {
     saude: { 'Plano de trabalho cadastrado': 'Cadastro da proposta no InvestSUS', 'Plano aprovado': 'Proposta habilitada pelo Ministério', 'Paga': 'Repasse ao fundo municipal', 'Em execução': 'Repasse ao fundo municipal', 'Concluída': 'Gasto prestado no relatório anual (RAG)' },
@@ -10450,8 +10512,9 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       x.nes = nes; x.pgs = pgs; x.hist = [auto(x.criadoEm, 'Cadastro', `Cadastrada como ${bsEtapas(x.tipo)[0]}`), ...hist];
       D.carteira.push(x); ev('carteira', x); return x;
     };
-    // renovação: navegador em estado de exemplo que só tinha as 4 emendas antigas recebe as novas, sem refazer o resto
-    if (novas === 'emendas-extra') { bsEmendasExtra({ cart, d, lanc, man }); return; }
+    const contato = re => (D.contatos.find(c => c.exemplo && !c.cancelado && re.test(c.nome || '')) || { id: null }).id;
+    // só as emendas: troca de cargo ou lista nova de exemplos, sem refazer o resto
+    if (novas === 'emendas') { bsEmendasExemplo({ cart, d, lanc, man, contato }); return; }
     // contatos
     const cdef = () => (SCHEMA.contato.def ? SCHEMA.contato.def() : {});
     const C = {};
@@ -10488,19 +10551,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     dem({ titulo: 'Apoio para reforma de quadra coberta (exemplo)', categoria: D_CATS[3] || D_CATS[0], prioridade: 'Média', status: 'Arquivada', desfecho: 'Negada', responsavel: 4, abertura: d(-40), prazo: d(-12), retornoEm: d(-14), retorno: 'Exemplo: explicamos que o recurso deste ano já estava comprometido e sugerimos reapresentar o pedido no próximo orçamento.', descricao: 'Exemplo: pedido de recurso para cobertura e piso da quadra municipal.' },
       [auto(d(-40), 'Cadastro', 'Cadastrada como Nova'), man(d(-30), 'Decisão do parlamentar', 1, 'Exemplo: sem espaço no orçamento deste ano para novas indicações de esporte.'), man(d(-14), 'Retorno ao demandante', 4, 'Exemplo: retorno feito por telefone à chefia de gabinete da prefeitura.'), auto(d(-14), 'Mudança de situação', 'Situação: Nova → Negada')]);
     // carteira
-    const K = {};
-    if (nasc.has('carteira')) {
-      K[1] = cart({ codigo: 'EX-2026-001', numEmenda: 'EX-0001', exercicio: 'LOA 2026', tipo: 'saude', orgao: 'MS', area: 'Saúde', gnd: BS_GND[0], municipio: 'Campo Sereno', beneficiario: 'Fundo Municipal de Saúde de Campo Sereno', objeto: 'Exemplo: custeio da atenção primária, com compra de insumos para as unidades básicas.', indicado: 250000, situacao: 'Portaria de habilitação', proxVerif: d(-2), contatoMun: C.sec.id, contatoOrgao: C.ms.id, proximo: 'Conferir no sistema do ministério se o empenho saiu.' }, [], [],
-        [man(d(-45), 'Consulta a sistema ou site', 3, 'Exemplo: proposta conferida no sistema do ministério; aguardando aprovação técnica.'), man(d(-15), 'Contato ou conversa', 2, 'Exemplo: a secretária confirmou a publicação da portaria e pediu acompanhamento do empenho.')]);
-      K[2] = cart({ codigo: 'EX-2026-002', numEmenda: 'EX-0002', exercicio: 'LOA 2026', tipo: 'especial', area: 'Infraestrutura urbana', gnd: BS_GND[1], municipio: 'Vale Serena (exemplo)', beneficiario: 'Prefeitura de Vale Serena (exemplo)', objeto: 'Exemplo: pavimentação do acesso rural ao distrito.', indicado: 400000, situacao: 'Empenhada', demandaId: dAberta.id, contatoMun: C.pref.id, proxVerif: d(20) },
-        [lanc('2026NE000101', d(-10), 400000, 3)], [], [auto(d(-10), 'Empenho registrado', 'Empenho 2026NE000101: R$ 400.000,00')]);
-      K[3] = cart({ codigo: 'EX-2026-003', numEmenda: 'EX-0003', exercicio: 'LOA 2025', tipo: 'finalidade', orgao: 'FNDE', area: 'Educação', gnd: BS_GND[1], municipio: 'Campo Sereno', beneficiario: 'Prefeitura de Campo Sereno', objeto: 'Exemplo: ampliação de escola municipal com quatro salas de aula.', indicado: 600000, situacao: 'Repasse das parcelas', pctObra: 45, dataMedicao: d(-18), caixa: true, vigIni: d(-300), vigFim: d(40), instrumento: 'Contrato de repasse de exemplo', criadoEm: d(-400) },
-        [lanc('2025NE000202', d(-330), 600000, 3)], [lanc('2025OB000303', d(-60), 150000, 3)],
-        [auto(d(-330), 'Empenho registrado', 'Empenho 2025NE000202: R$ 600.000,00'), auto(d(-60), 'Pagamento registrado', 'Pagamento 2025OB000303: R$ 150.000,00'), man(d(-18), 'Documento ou ofício', 2, 'Exemplo: medição de 45% enviada pela prefeitura; falta liberar a próxima parcela.')]);
-      K[4] = cart({ codigo: 'EX-2026-004', numEmenda: 'EX-0004', exercicio: 'LOA 2026', tipo: 'bancada', area: 'Saneamento', gnd: BS_GND[1], municipio: 'Vale Serena (exemplo)', beneficiario: 'Consórcio regional de saneamento (exemplo)', objeto: 'Exemplo: ampliação da rede de esgoto aprovada em ata da bancada.', indicado: 1200000, situacao: BS_IMPEDIMENTO, checagem: false, responsavel: 4 }, [], [],
-        [man(d(-6), 'Pendência identificada', 4, 'Exemplo: o órgão apontou impedimento técnico por falta de licença ambiental.')]);
-      bsEmendasExtra({ cart, d, lanc, man });
-    }
+    if (nasc.has('carteira')) bsEmendasExemplo({ cart, d, lanc, man, contato });
     // reunião
     if (nasc.has('reunioes')) {
       const dt = d(-3), x = base({ id: nextId('reunioes'), numero: '', data: dt, comQuem: 'Assessoria parlamentar do MS (exemplo)', participantes: [C.ms.id], instituicao: 'Ministério da Saúde', orgaoId: O.MS ? O.MS.id : null, municipio: 'Campo Sereno', tema: 'Andamento das propostas de saúde (exemplo)', peloGabinete: [1, 3],
@@ -10652,13 +10703,26 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       }
       D.ajustes.demExDia = T0; mud = true;
     }
-    if (D.ajustes.exemplosV21 && D.ajustes.emendasEx !== 'v2') {
-      const K = D.carteira || [], ex = /^EX-2026-00[1-4]$/;
-      if (K.length && K.length <= 4 && K.every(x => x && x.exemplo && ex.test(x.codigo || '')) && bsEstadoDeExemplo()) { bsSemearExemplos('emendas-extra'); tirarFoto(); }
-      D.ajustes.emendasEx = 'v2'; mud = true;
+    // emendas de exemplo que ninguém mexeu acompanham o cargo e a versão da lista; as demais ficam como estão
+    const emEx = 'v3:' + PERFIL_ID;
+    if (D.ajustes.exemplosV21 && D.ajustes.emendasEx !== emEx) {
+      const fora = new Set((D.carteira || []).filter(bsEmendaIntocada).map(x => x.id));
+      if (fora.size) {
+        D.carteira = D.carteira.filter(x => !fora.has(x.id)); bsSemearExemplos('emendas'); tirarFoto();
+        registrar('trilha', 'Migração de dados', { nome: 'Emendas de exemplo do cargo' }, { cargo: PERFIL_ID, exemplosTrocados: fora.size, exemplo: true });
+        for (let i = BS_TIPOS_EMENDA.length - 1; i >= 0; i--) { const t = BS_TIPOS_EMENDA[i], doCargo = PM.id === 'federal' ? t !== 'impositiva' : ['impositiva', 'pleito'].includes(t); if (!doCargo && !D.carteira.some(x => x.tipo === t)) BS_TIPOS_EMENDA.splice(i, 1); }
+        D.ajustes.emendasExDia = T0;
+      }
+      D.ajustes.emendasEx = emEx; mud = true;
+    }
+    // e as datas delas andam junto com o calendário, para o quadro não envelhecer
+    if (D.ajustes.emendasEx === emEx && D.ajustes.emendasExDia && D.ajustes.emendasExDia < T0) {
+      const n = diff(T0, D.ajustes.emendasExDia), DT = ['criadoEm', 'proxVerif', 'vigIni', 'vigFim', 'dataMedicao', 'entrega'], anda = (o, k) => { if (/^\d{4}-\d{2}-\d{2}$/.test(o[k] || '')) o[k] = iso(addDays(pd(o[k]), n)); };
+      for (const x of D.carteira.filter(bsEmendaIntocada)) { DT.forEach(k => anda(x, k)); [...x.nes, ...x.pgs, ...x.hist].forEach(l => anda(l, 'data')); }
+      D.ajustes.emendasExDia = T0; mud = true;
     }
     if (!D.ajustes.exemplosV21) {
-      D.ajustes.emendasEx = 'v2';
+      D.ajustes.emendasEx = emEx; D.ajustes.emendasExDia = T0;
       if (bsEstadoDeExemplo()) bsSemearExemplos(novo.length ? novo : BS_NOVAS.filter(c => !(D[c] || []).length));
       else D.ajustes.exemplosV21 = 'não semeado';
       mud = true;
@@ -10678,7 +10742,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
      Exposição (só o que a arquitetura lista)
      ------------------------------------------------------------------ */
   Object.assign(W, {
-    BS_FLUXOS, BS_TIPOS_EMENDA, BS_IMPEDIMENTO, BS_ETAPAS_GENERICAS, BS_MAPA_ETAPAS, BS_AREAS_EMENDA, BS_GND, BS_ESFERAS, BS_RELACOES, BS_FREQ,
+    BS_FASES, bsFase, BS_FLUXOS, BS_TIPOS_EMENDA, BS_IMPEDIMENTO, BS_ETAPAS_GENERICAS, BS_MAPA_ETAPAS, BS_AREAS_EMENDA, BS_GND, BS_ESFERAS, BS_RELACOES, BS_FREQ,
     BS_TIPO_DEMANDANTE, BS_TIPO_DEMANDA, BS_CANAIS, BS_TIPOS_ANDAMENTO, BS_DESFECHOS, BS_COLUNAS_DEM, BS_EQUIPE_AREAS, BS_EXPORTAVEIS, BS_EVENTOS_PARTIDA,
     BS_CAMPOS_MASCARADOS, BS_COLUNAS_PADRAO, BS_CAMPOS, BS_REFS, BS_ABRIR, BS_PRESET, BS_DROP, BS_FILTRAVEIS,
     bsUid, bsToque, bsMigrar, bsSemearExemplos, bsEstadoDeExemplo, bsExemplos, bsAjuste, bsPref, bsPode, bsPodeSensivel, bsAutenticacao,
@@ -10734,6 +10798,12 @@ td.bs-acoes{white-space:nowrap;text-align:right}
 .cart-c{display:grid;gap:6px;min-width:0}
 .cart-c .cart-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .cart-c .cart-cod{font-family:var(--font-data);font-size:12px;color:var(--muted)}
+.cart-c .cart-top{flex-wrap:wrap;gap:0 8px}.cart-c .cart-cod{white-space:nowrap}
+.cart-c .cart-tp{font-size:11px;font-weight:600;color:var(--accent)}
+.cart-c .cart-obj{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px}
+.cart-wrap .kanban .kcol.cart-col-imp{background:var(--crit-soft)}
+@media (max-width:640px){.cart-wrap .kanban{grid-auto-columns:minmax(250px,1fr)}}
+.cart-c .cart-et{font-size:12px;color:var(--fg)}
 .cart-c .cart-ben{font-weight:600;line-height:1.3}
 .cart-2l{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:var(--muted);line-height:1.35}
 .cart-c .cart-val{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -10983,6 +11053,11 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     if (!pode('editar')) return toast('Seu perfil só permite consulta.');
     if (!bsVivo(x)) return toast('Registro cancelado não muda de etapa.');
     if (x.cancelada) return toast('Emenda cancelada ou remanejada não muda de etapa.');
+    if (/^fase:\d$/.test(st)) {   // quadro com todos os tipos: vai para a primeira etapa daquela fase no fluxo da própria emenda
+      const f = +st.slice(5); if (bsFase(x.tipo, x.situacao) === f) return;
+      st = etapas(x.tipo).find(s => bsFase(x.tipo, s) === f);
+      if (!st) return toast(`${curtoTipo(x.tipo)} não tem etapa em "${BS_FASES[f]}".`);
+    }
     if (x.situacao === st) return;
     const de = x.situacao;
     x.situacao = st; bsToque(x);
@@ -10992,18 +11067,20 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   });
 
   /* ---------- cartão ---------- */
-  const cartCard = x => {
+  const cartCard = (x, comTipo) => {
     const c = bsCalcEmenda(x), fim = c.final, imp = x.situacao === BS_IMPEDIMENTO;
     const pct = Math.max(0, Math.min(100, (c.pct || 0) * 100));
     const ult = c.ultand ? ` · último ${fD(c.ultand).slice(0, 5)}` : '';
     const selos = (c.selos || []).map(selo).join('');
     return `<div class="cart-c${fim ? ' cart-fim' : ''}${imp ? ' cart-imp' : ''}">
-      <div class="cart-top"><span class="cart-cod">${esc(x.codigo)}</span></div>
-      <div class="cart-ben">${esc(x.beneficiario || x.municipio || 'Beneficiário a definir')}</div>
-      ${x.objeto ? `<div class="cart-2l" title="${esc(x.objeto)}">${esc(x.objeto)}</div>` : ''}
+      <div class="cart-top"><span class="cart-cod">${esc(x.codigo)}</span>${comTipo === true ? `<span class="cart-tp">${esc(curtoTipo(x.tipo))}</span>` : ''}</div>
+      ${comTipo === true && x.objeto ? `<div class="cart-ben cart-obj" title="${esc(x.objeto)}">${esc(x.objeto)}</div>
+      <div class="cart-2l">${esc(x.beneficiario || x.municipio || 'Beneficiário a definir')}</div>` : `<div class="cart-ben">${esc(x.beneficiario || x.municipio || 'Beneficiário a definir')}</div>
+      ${x.objeto ? `<div class="cart-2l" title="${esc(x.objeto)}">${esc(x.objeto)}</div>` : ''}`}
       <div class="cart-val"><span>${curto(c.indicado || 0)}</span><span>${c.pct ? bsPct(c.pct) + ' pago' : c.pago > 0 ? curto(c.pago) + ' pago' : 'nada pago'}</span></div>
       <div class="progress" role="img" aria-label="${Math.round(pct)}% pago"><span style="width:${pct.toFixed(1)}%"></span></div>
-      ${x.orgao || x.numEmenda ? `<div class="cart-rod"><span>${esc(x.orgao || '')}</span><span class="mono">${esc(x.numEmenda || '')}</span></div>` : ''}
+      ${comTipo === true && !imp ? `<div class="cart-et">${esc(x.situacao)}</div>` : ''}
+      ${comTipo !== true && (x.orgao || x.numEmenda) ? `<div class="cart-rod"><span>${esc(x.orgao || '')}</span><span class="mono">${esc(x.numEmenda || '')}</span></div>` : ''}
       ${selos ? `<div class="cart-selos">${selos}</div>` : ''}
       <div class="cart-rod"><span>${plural(c.nand || 0, 'andamento', 'andamentos')}${ult}</span></div>
     </div>`;
@@ -11066,15 +11143,15 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       <span class="count"><b>${fN(out.length)}</b> de ${fN(base.length)}</span></div>`;
     return { lista: out, barra };
   };
-  const tipoAtivo = (st, lista) => st.tipo && BS_FLUXOS[st.tipo] ? st.tipo : (BS_TIPOS_EMENDA.find(k => lista.some(x => x.tipo === k)) || BS_TIPOS_EMENDA[0]);
+  const tipoAtivo = (st, lista) => st.tipo && BS_TIPOS_EMENDA.includes(st.tipo) ? st.tipo : 'todas';
   const vQuadro = (tipo, lista) => {
     const conta = k => lista.filter(x => x.tipo === k).length;
-    const F = fluxo(tipo), E = etapas(tipo);
-    const its = lista.filter(x => x.tipo === tipo);
+    const todas = tipo === 'todas', F = fluxo(tipo), E = todas ? [...BS_FASES, BS_IMPEDIMENTO] : etapas(tipo);
+    const its = todas ? lista : lista.filter(x => x.tipo === tipo), noQuadro = x => todas ? (x.situacao === BS_IMPEDIMENTO ? BS_IMPEDIMENTO : BS_FASES[bsFase(x.tipo, x.situacao)]) : E.includes(x.situacao) ? x.situacao : undefined;
     const imp = its.filter(x => x.situacao === BS_IMPEDIMENTO);
-    const fora = its.filter(x => x.situacao !== BS_IMPEDIMENTO && !E.includes(x.situacao));
+    const fora = its.filter(x => x.situacao !== BS_IMPEDIMENTO && !noQuadro(x));
     const somaInd = arr => arr.reduce((s, x) => s + (+bsCalcEmenda(x).indicado || 0), 0);
-    const tabs = `<div class="pill-tabs" role="tablist" aria-label="Tipo de emenda">${BS_TIPOS_EMENDA.map(k => `<button type="button" role="tab" aria-selected="${k === tipo}" class="${k === tipo ? 'on' : ''}" data-act="cart-tipo" data-k="${k}">${esc(BS_FLUXOS[k].curto)}<span class="num">${conta(k)}</span></button>`).join('')}</div>`;
+    const tabs = `<div class="pill-tabs" role="tablist" aria-label="Tipo de emenda"><button type="button" role="tab" aria-selected="${todas}" class="${todas ? 'on' : ''}" data-act="cart-tipo" data-k="todas">Todas<span class="num">${lista.length}</span></button>${BS_TIPOS_EMENDA.map(k => `<button type="button" role="tab" aria-selected="${k === tipo}" class="${k === tipo ? 'on' : ''}" data-act="cart-tipo" data-k="${k}">${esc(BS_FLUXOS[k].curto)}<span class="num">${conta(k)}</span></button>`).join('')}</div>`;
     const ed = pode('editar');
     const laneImp = `<section class="kcol cart-lane cart-lane-imp" ${ed ? `data-drop="cart" data-status="${esc(BS_IMPEDIMENTO)}"` : ''} aria-label="Impedimento técnico">
         <header><span>${esc(BS_IMPEDIMENTO)}</span><span class="num">${imp.length}${imp.length ? ` · <span class="cart-hsum">${curto(somaInd(imp))}</span>` : ''}</span></header>
@@ -11085,17 +11162,19 @@ td.bs-acoes{white-space:nowrap;text-align:right}
         <div class="kcards">${fora.map(x => cardArt(x)).join('')}</div>
         <p class="cart-vazia">A etapa gravada não pertence a este fluxo. Arraste o cartão para a etapa certa.</p>
       </section>` : '';
-    let k = kanban('cart', its.filter(x => E.includes(x.situacao)).map(x => ({ ...x, status: x.situacao })), E, cartCard);
+    let k = kanban('cart', its.filter(noQuadro).map(x => ({ ...x, status: noQuadro(x) })), E, x => cartCard(x, todas));
     E.forEach((s, i) => {
-      const arr = its.filter(x => x.situacao === s);
+      const arr = its.filter(x => noQuadro(x) === s);
+      if (todas && s === BS_IMPEDIMENTO) k = k.replace(`<section class="kcol" data-drop="cart" data-status="${esc(s)}"`, `<section class="kcol cart-col-imp" data-drop="cart" data-status="${esc(s)}"`);
+      else if (todas) k = k.replace(`data-status="${esc(s)}"`, `data-status="fase:${i}"`);
       k = k.replace(`<header><span>${esc(s)}</span><span class="num">${arr.length}</span></header>`,
-        `<header><span><span class="cart-n" aria-hidden="true">${i + 1}</span>${esc(s)}</span><span class="num">${arr.length}${arr.length ? ` · <span class="cart-hsum">${curto(somaInd(arr))}</span>` : ''}</span></header>`);
+        `<header><span>${s === BS_IMPEDIMENTO ? '' : `<span class="cart-n" aria-hidden="true">${i + 1}</span>`}${esc(s)}</span><span class="num">${arr.length}${arr.length ? ` · <span class="cart-hsum">${curto(somaInd(arr))}</span>` : ''}</span></header>`);
     });
     if (!ed) k = k.replace(/ data-drop="cart"/g, '').replace(/draggable="true"/g, 'draggable="false"');
     return `${tabs}
-      ${F && F.nota ? `<p class="cart-nota cart-explica"><b>${esc(F.nome)}.</b> ${esc(F.nota)}</p>` : ''}
-      ${laneImp}${laneFora}
-      ${its.length ? '' : `<p class="callout info">Nenhuma emenda deste tipo na carteira.${ed ? ' Use "Nova emenda" para cadastrar uma já neste fluxo.' : ''}</p>`}
+      ${todas ? '' : F && F.nota ? `<p class="cart-nota cart-explica"><b>${esc(F.nome)}.</b> ${esc(F.nota)}</p>` : ''}
+      ${todas ? '' : laneImp}${laneFora}
+      ${its.length || todas ? '' : `<p class="callout info">Nenhuma emenda deste tipo na carteira.${ed ? ' Use "Nova emenda" para cadastrar uma já neste fluxo.' : ''}</p>`}
       ${k}`;
   };
   const vCarteira = () => {
@@ -11105,7 +11184,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     const nCobrar = new Set(bsCobrar().filter(c => c.coll === 'carteira').map(c => c.x.id)).size;
     if (A.some(x => x.codCgu)) aguardarEMD();
     const ed = pode('editar'), tipo = tipoAtivo(st, A);
-    const acoes = `<div class="seg" role="group" aria-label="Modo de exibição"><button type="button" class="${st.modo !== 'lista' ? 'on' : ''}" aria-pressed="${st.modo !== 'lista'}" data-act="cart-modo" data-k="quadro">Quadro</button><button type="button" class="${st.modo === 'lista' ? 'on' : ''}" aria-pressed="${st.modo === 'lista'}" data-act="cart-modo" data-k="lista">Lista</button></div>${ed ? newBtn('cart', 'Nova emenda', st.modo !== 'lista' ? { tipo, situacao: etapas(tipo)[0] } : null) : ''}`;
+    const acoes = `<div class="seg" role="group" aria-label="Modo de exibição"><button type="button" class="${st.modo !== 'lista' ? 'on' : ''}" aria-pressed="${st.modo !== 'lista'}" data-act="cart-modo" data-k="quadro">Quadro</button><button type="button" class="${st.modo === 'lista' ? 'on' : ''}" aria-pressed="${st.modo === 'lista'}" data-act="cart-modo" data-k="lista">Lista</button></div>${ed ? newBtn('cart', 'Nova emenda', st.modo !== 'lista' && tipo !== 'todas' ? { tipo, situacao: etapas(tipo)[0] } : null) : ''}`;
     const sub = `Do recurso indicado à obra entregue. ${plural(A.length, 'emenda', 'emendas')} em acompanhamento, ${fN(nCobrar)} para cobrar.`;
     const strip = `<section class="money-strip cart-tot" aria-label="Totais da carteira">
       <div><p class="l">Indicado</p><p class="v">${brl(tot.indicado || 0)}</p></div>
