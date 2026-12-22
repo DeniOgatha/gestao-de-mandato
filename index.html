@@ -1569,8 +1569,14 @@ function seed() {
 
 const KEY = 'gestao-mandato-demo-v1' + (AMBIENTE.k === 'producao' ? '' : '-' + AMBIENTE.k);
 let D;
-function load() { try { const s = localStorage.getItem(KEY); if (s) { const o = JSON.parse(s); if (o && o.v === 1) return o; } } catch (e) {} return seed(); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
+// dados salvos que não abrem (texto cortado ou de outra versão): o original fica intocado e nada é gravado até a pessoa decidir
+window.DADOS_ILEGIVEIS = false;
+function load() {
+  let s = null; try { s = localStorage.getItem(KEY); } catch (e) {}
+  if (s) { try { const o = JSON.parse(s); if (o && o.v === 1) return o; } catch (e) {} window.DADOS_ILEGIVEIS = true; }
+  return seed();
+}
+function save() { if (window.DADOS_ILEGIVEIS) return; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
 D = load();
 
 /* ============ consultas ============ */
@@ -2141,7 +2147,7 @@ function openForm(type, id, preset = {}) {
   const S = SCHEMA[type], it = id ? byId(S.coll, id) : null, v = it || { ...(S.def ? S.def() : {}), ...preset };
   openDrawer(`<form id="frm" data-type="${type}" data-id="${id || ''}" novalidate>
     <div class="dh"><div><p class="eyebrow">${it ? 'Editar' : 'Novo registro'}</p><h2>${it ? esc(S.label(it)) : S.novo}</h2></div><button type="button" class="icon-btn" data-act="drawer-close" aria-label="Fechar">×</button></div>
-    <div class="db"><div class="fgrid">${S.fields.map(f => field(f, v[f.k])).join('')}</div><p class="ferr" id="ferr" hidden></p></div>
+    <div class="db"><div class="fgrid">${S.fields.map(f => field(f, it && S.exibir ? S.exibir(f.k, v[f.k]) : v[f.k])).join('')}</div><p class="ferr" id="ferr" hidden></p></div>
     <div class="df">${it ? `<span id="del-slot"><button type="button" class="btn ghost danger" data-act="del" data-type="${type}" data-id="${id}">Excluir</button></span>` : ''}<span class="sp"></span><button type="button" class="btn" data-act="drawer-close">Cancelar</button><button class="btn primary" type="submit">${it ? 'Salvar alterações' : 'Salvar'}</button></div>
   </form>`);
 }
@@ -4188,6 +4194,46 @@ async function openQR() {
   catch (e) { const el = $('#ck-qr'); if (el) el.innerHTML = '<span class="note">Sem conexão para desenhar o código. O link abaixo funciona do mesmo jeito.</span>'; }
 }
 
+/* ---------- check-in com dados diferentes do cadastro: a equipe confere ---------- */
+const CK_DIF = { nome: 'Nome', cpf: 'CPF', telefone: 'Celular', endereco: 'Endereço' };
+function ckDiferencas(c, x) {
+  const e = o => o ? norm([o.cep, o.rua, o.numero, o.complemento, o.bairro, o.cidade, o.uf].map(v => v || '').join('|')) : '';
+  return [norm(c.nome) !== norm(x.nome) && 'nome', cpfDig(c.cpf) !== cpfDig(x.cpf) && 'cpf', soDig(c.telefone) !== soDig(x.telefone) && 'telefone', e(c.endereco) !== e(x.endereco) && 'endereco'].filter(Boolean);
+}
+function openConferir(id) {
+  const k = D.checkins.find(x => x.id === id), c = k && byId('contatos', k.contato); if (!c || !k.conferir) return;
+  const ler = { nome: o => o.nome, cpf: o => o.cpf ? cpfMask(o.cpf) : '—', telefone: o => o.telefone || '—', endereco: o => o.endereco ? endTxt(o.endereco) : '—' };
+  const pode = perfilAtual() !== 'Somente leitura', soNome = k.conferir.every(f => f === 'nome');
+  openDrawer(`<div class="dwrap"><div class="dh"><div><p class="eyebrow">Conferir cadastro · senha ${pad(k.senha).padStart(3, '0')}</p><h2>${esc(k.nome)}</h2></div><button type="button" class="icon-btn" data-act="drawer-close" aria-label="Fechar">×</button></div>
+  <div class="db">
+    <p class="callout">O check-in trouxe dados diferentes do cadastro encontrado. O cadastro não foi alterado. Confira com a pessoa antes de escolher.</p>
+    ${k.conferir.map(f => `<div class="sect"><h3>${CK_DIF[f]}</h3><dl class="kv"><dt>No cadastro</dt><dd>${esc(ler[f](c))}</dd><dt>No check-in</dt><dd>${esc(ler[f](k))}</dd></dl></div>`).join('')}
+    ${pode ? `<div class="ck-conf">
+      ${soNome ? '' : `<button type="button" class="btn primary" data-act="ck-conf-ok" data-id="${id}" data-k="atualizar">É a mesma pessoa: atualizar o cadastro</button>`}
+      <button type="button" class="btn" data-act="ck-conf-ok" data-id="${id}" data-k="manter">É a mesma pessoa: manter o cadastro como está</button>
+      <button type="button" class="btn" data-act="ck-conf-ok" data-id="${id}" data-k="outra">É outra pessoa: criar um cadastro separado</button></div>
+      <p class="note">O nome do cadastro não muda por aqui: edite o contato. O cadastro separado fica sem CPF, para a equipe preencher.</p>` : '<p class="note">Seu perfil só permite consulta.</p>'}
+  </div>
+  <div class="df"><span class="sp"></span><button type="button" class="btn" data-act="drawer-close">Fechar</button></div></div>`);
+}
+function ckConferido(id, decisao) {
+  const k = D.checkins.find(x => x.id === id), c = k && byId('contatos', k.contato); if (!c || !k.conferir || perfilAtual() === 'Somente leitura') return;
+  const campos = k.conferir.map(f => CK_DIF[f]);
+  if (decisao === 'atualizar') {
+    if (k.conferir.includes('telefone')) c.telefone = k.telefone;
+    if (k.conferir.includes('cpf') && !c.cpf) c.cpf = k.cpf;
+    if (k.conferir.includes('endereco')) { c.endereco = { ...k.endereco }; c.bairro = k.bairro; }
+    if (k.lgpd) c.lgpd = k.chegada;
+  } else if (decisao === 'outra') {
+    const n = { id: nextId('contatos'), nome: k.nome, telefone: k.telefone, email: '', nascimento: '', bairro: k.bairro, endereco: { ...k.endereco }, categoria: 'Eleitor', origem: 'Visita ao gabinete', indicadoPor: null, etiquetas: [], criadoEm: hoje(), obs: 'Cadastro separado na conferência do check-in. Confirmar o CPF.', lgpd: k.lgpd ? k.chegada : null };
+    D.contatos.push(n); k.contato = n.id; k.cpf = ''; k.novo = true;
+    const v = byId('visitas', k.visita); if (v) v.contato = n.id;
+  }
+  delete k.conferir;
+  registrar('registro', 'Cadastro conferido no check-in', refCk(k), { decisao: { atualizar: 'Cadastro atualizado', manter: 'Cadastro mantido', outra: 'Cadastro separado' }[decisao], campos });
+  save(); closeDrawer(); toast({ atualizar: 'Cadastro atualizado', manter: 'Cadastro mantido como estava', outra: 'Cadastro separado criado' }[decisao]); render();
+}
+
 /* ---------- fila da recepção ---------- */
 function vRecepcao() {
   const H = hoje(), K = D.checkins;
@@ -4197,7 +4243,7 @@ function vRecepcao() {
   const now = agora(), quem = (m, k) => `<option value="${m.id}" ${sugAt(k.motivo) === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`;
   const cab = k => `<div class="m"><span class="ck-senha">Senha ${pad(k.senha).padStart(3, '0')}</span>${k.novo || !visitasDe(k.contato) ? '<span class="chip s-accent plain">Primeira visita</span>' : `<span class="note">${visitasDe(k.contato)} ${visitasDe(k.contato) === 1 ? 'visita anterior' : 'visitas anteriores'}</span>`}</div>
     <a class="t" href="#" data-act="open" data-type="contato" data-id="${k.contato}">${esc(k.nome)}</a>
-    <span class="s">${esc(k.motivo)} · ${esc(k.bairro)}</span>${k.relato ? `<p class="ck-relato">${esc(k.relato)}</p>` : ''}`;
+    <span class="s">${esc(k.motivo)} · ${esc(k.bairro)}</span>${k.relato ? `<p class="ck-relato">${esc(k.relato)}</p>` : ''}${k.conferir ? `<button type="button" class="btn sm ck-conf-b" data-act="ck-conferir" data-id="${k.id}">Conferir cadastro</button>` : ''}`;
   const esp = (de, txt) => { const m = minEntre(de, now); return `<span class="ck-wait num ${m >= 30 ? 'late' : ''}">${txt} ${fMin(m)}</span>`; };
   const card = {
     'Chegou': k => `${cab(k)}<div class="m">${esp(k.chegada, 'chegou há')}<button type="button" class="linkbtn" data-act="ck-saiu" data-id="${k.id}">Saiu</button></div>
@@ -4229,13 +4275,13 @@ function vRecepcao() {
 /* ---------- concluir atendimento ---------- */
 function openConcluir(id) {
   const k = D.checkins.find(x => x.id === id); if (!k) return;
-  const c = byId('contatos', k.contato) || {}, waOk = k.lgpd && D.auto.visita.ativo;
+  const c = byId('contatos', k.contato) || {}, podeWa = k.lgpd && !k.conferir, waOk = podeWa && D.auto.visita.ativo;
   const opts = (a, sel) => a.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
   const prev = msgVisita({ contato: k.contato, atendente: k.atendente, protocolo: `RV-${new Date().getFullYear()}-${pad(nextId('visitas')).padStart(4, '0')}` });
   openDrawer(`<form id="ck-fim" data-id="${id}" novalidate>
     <div class="dh"><div><p class="eyebrow">Concluir atendimento · senha ${pad(k.senha).padStart(3, '0')}</p><h2>${esc(k.nome)}</h2></div><button type="button" class="icon-btn" data-act="drawer-close" aria-label="Fechar">×</button></div>
     <div class="db">
-      <dl class="kv"><dt>Motivo</dt><dd>${esc(k.motivo)}</dd>${k.relato ? `<dt>Relato no check-in</dt><dd>${esc(k.relato)}</dd>` : ''}<dt>Horários</dt><dd class="num">check-in ${fT(k.chegada)} · início ${fT(k.inicio)} · espera de ${fMin(minEntre(k.chegada, k.inicio))}</dd><dt>Celular</dt><dd class="mono">${esc(c.telefone || k.telefone)}</dd>${k.endereco ? `<dt>Endereço</dt><dd>${esc(endTxt(k.endereco))}</dd>` : ''}</dl>
+      <dl class="kv"><dt>Motivo</dt><dd>${esc(k.motivo)}</dd>${k.relato ? `<dt>Relato no check-in</dt><dd>${esc(k.relato)}</dd>` : ''}<dt>Horários</dt><dd class="num">check-in ${fT(k.chegada)} · início ${fT(k.inicio)} · espera de ${fMin(minEntre(k.chegada, k.inicio))}</dd><dt>Celular</dt><dd class="mono">${esc(k.conferir ? k.telefone : c.telefone || k.telefone)}</dd>${k.endereco ? `<dt>Endereço</dt><dd>${esc(endTxt(k.endereco))}</dd>` : ''}</dl>
       <div class="fgrid">
         <div class="fld w2"><label for="ck-atendente">Atendido por</label><select id="ck-atendente">${opts(D.equipe.map(m => [m.id, `${m.nome} · ${m.cargo}`]), k.atendente)}</select></div>
         <div class="fld w2"><label for="ck-resumo">O que foi discutido *</label><textarea id="ck-resumo" placeholder="Ex.: Relatou falta de vaga na creche; mostrou a inscrição feita em agosto."></textarea></div>
@@ -4244,7 +4290,7 @@ function openConcluir(id) {
         <div class="fld w2" id="ck-dem-box" hidden><label for="ck-dem-tit">Assunto da demanda</label><input id="ck-dem-tit" value="${esc((k.relato || k.motivo).slice(0, 80))}"></div>
         <div class="fld" id="ck-dem-cat-f" hidden><label for="ck-dem-cat">Tema</label><select id="ck-dem-cat">${opts(D_CATS)}</select></div>
         <div class="fld" id="ck-dem-org-f" hidden><label for="ck-dem-org">Órgão</label><select id="ck-dem-org">${opts(ORGAOS)}</select></div>
-        <div class="ck-swrow"><label class="switch"><input type="checkbox" id="ck-wa" ${waOk ? 'checked' : ''} ${k.lgpd ? '' : 'disabled'}>Enviar agradecimento pelo WhatsApp</label>${k.lgpd ? '' : '<span class="hint">O visitante não autorizou contato pelo WhatsApp.</span>'}</div>
+        <div class="ck-swrow"><label class="switch"><input type="checkbox" id="ck-wa" ${waOk ? 'checked' : ''} ${podeWa ? '' : 'disabled'}>Enviar agradecimento pelo WhatsApp</label>${podeWa ? '' : k.lgpd ? '<span class="hint">Confira o cadastro na Recepção antes de enviar.</span>' : '<span class="hint">O visitante não autorizou contato pelo WhatsApp.</span>'}</div>
         <div class="fld w2" id="ck-wa-box" ${waOk ? '' : 'hidden'}><label for="ck-wa-msg">Mensagem</label><textarea id="ck-wa-msg">${esc(prev)}</textarea><span class="hint">Sai pelo canal ${esc((byId('canais', D.auto.visita.canal) || {}).nome || '—')}.</span></div>
       </div>
       <p class="ferr" id="ck-err" hidden></p>
@@ -4367,9 +4413,11 @@ document.addEventListener('click', e => {
     case 'ck-fila': k.atendente = +$(`#ck-at-${id}`).value; k.status = 'Na fila'; k.filaEm = agora(); if (k.aviso && k.aviso.para !== k.atendente) k.avisosAnt = [...(k.avisosAnt || []), k.aviso]; k.aviso = { para: k.atendente, enviadoEm: agoraS(), exibidoEm: null, cienteEm: null }; save(); toast(`${first(k.nome)} na fila de ${first(mName(k.atendente))}`); render(); break;
     case 'ck-iniciar': k.status = 'Em atendimento'; k.inicio = agora(); save(); toast(`Atendimento de ${first(k.nome)} iniciado`); render(); break;
     case 'ck-saiu': openSaida(id); break;
+    case 'ck-conferir': openConferir(id); break;
+    case 'ck-conf-ok': ckConferido(id, a.dataset.k); break;
     case 'ck-concluir': openConcluir(id); break;
     case 'ck-pdf': pdfVisita(id); break;
-    case 'ck-wa-env': { const v = byId('visitas', id); enviarAgradecimento(v); save(); toast(`Agradecimento enviado para ${first(cName(v.contato))}`); render(); if (!$('#drawer').hidden) openVisitaReg(v.id); break; }
+    case 'ck-wa-env': { const v = byId('visitas', id), kc = v && D.checkins.find(x => x.id === v.checkin && x.conferir); if (kc) { openConferir(kc.id); break; } enviarAgradecimento(v); save(); toast(`Agradecimento enviado para ${first(cName(v.contato))}`); render(); if (!$('#drawer').hidden) openVisitaReg(v.id); break; }
     case 'ck-novo': ui('ck').done = 0; ui('ck').v = {}; render(); break;
   }
 });
@@ -4388,15 +4436,17 @@ document.addEventListener('submit', e => {
     ui('ck').v = { nome, tel: $('#ckf-tel').value, motivo, relato, lgpd };
     const err = !nome || nome.split(' ').length < 2 ? 'Escreva seu nome e sobrenome.' : !cpfOk(cpfIn) ? 'Confira o CPF: os 11 números não formam um CPF válido.' : tel.length < 10 || tel.length > 11 ? 'Confira o celular: DDD e número, por exemplo (15) 99999-9999.' : cepD.length !== 8 && !CK_CEP.manual ? 'Digite o CEP com 8 números ou toque em “Não sei o CEP”.' : $('#ckf-end').hidden ? 'Aguarde a busca do CEP ou digite o endereço.' : !bairro || !end.cidade ? 'Complete o endereço: bairro e cidade.' : !motivoSel ? 'Escolha o assunto da visita.' : !motivo ? 'Escreva qual é o assunto da visita.' : !lgpd ? 'Para fazer o check-in, marque a autorização no fim do formulário.' : '';
     if (err) { const p = $('#ckf-err'); p.textContent = err; p.hidden = false; return; }
-    // primeiro pelo CPF; pelo telefone só se o contato ainda não tiver CPF (famílias dividem o mesmo número)
+    if (window.DADOS_ILEGIVEIS) { const p = $('#ckf-err'); p.textContent = 'Este aparelho não está gravando check-ins. Avise a recepção.'; p.hidden = false; return; }
+    // primeiro pelo CPF; pelo telefone só se o contato ainda não tiver CPF e o nome for o mesmo (famílias dividem o número)
     let c = D.contatos.find(x => x.cpf && cpfDig(x.cpf) === cpfDig(cpfIn)), novo = false;
-    if (!c) { const p = D.contatos.find(x => soDig(x.telefone) === tel && !x.cpf); if (p) c = p; }
+    if (!c) { const p = D.contatos.find(x => soDig(x.telefone) === tel && !x.cpf && norm(x.nome) === norm(nome)); if (p) c = p; }
     if (!c) {
-      c = { id: nextId('contatos'), nome, telefone: fTel(tel), email: '', nascimento: '', bairro, endereco: end, categoria: 'Eleitor', origem: 'Visita ao gabinete', indicadoPor: null, etiquetas: [], criadoEm: hoje(), obs: 'Cadastrado no check-in da recepção.' };
+      c = { id: nextId('contatos'), nome, telefone: fTel(tel), email: '', nascimento: '', bairro, endereco: end, categoria: 'Eleitor', origem: 'Visita ao gabinete', indicadoPor: null, etiquetas: [], criadoEm: hoje(), obs: 'Cadastrado no check-in da recepção.', lgpd: agora(), cpf: cpfFmt(cpfIn) };
       D.contatos.push(c); novo = true;
     }
-    c.lgpd = agora(); c.endereco = end; c.bairro = bairro; c.cpf = cpfFmt(cpfIn); c.telefone = fTel(tel);
-    const H = hoje(), k = { id: nextId('checkins'), senha: D.checkins.filter(x => x.data === H).length + 1, data: H, chegada: agora(), contato: c.id, nome: c.nome, cpf: c.cpf, telefone: c.telefone, bairro, endereco: end, motivo, relato, lgpd, novo: novo || !visitasDe(c.id), status: 'Chegou', atendente: null, filaEm: null, inicio: null, fim: null, visita: null, recebidoPor: RECEPCIONISTA };
+    // o formulário é público: quem já tem cadastro não é alterado aqui, e a equipe confere o que veio diferente
+    const dif = novo ? [] : ckDiferencas(c, { nome, cpf: cpfIn, telefone: tel, endereco: end });
+    const H = hoje(), k = { id: nextId('checkins'), senha: D.checkins.filter(x => x.data === H).length + 1, data: H, chegada: agora(), contato: c.id, nome, cpf: cpfFmt(cpfIn), telefone: fTel(tel), bairro, endereco: end, motivo, relato, lgpd, ...(dif.length ? { conferir: dif } : {}), novo: novo || !visitasDe(c.id), status: 'Chegou', atendente: null, filaEm: null, inicio: null, fim: null, visita: null, recebidoPor: RECEPCIONISTA };
     D.checkins.push(k); save();
     Object.assign(ui('ck'), { done: k.id, v: {} }); render();
     clearTimeout(window.ckT); window.ckT = setTimeout(() => { if (cur() === 'checkin' && ui('ck').done === k.id) { ui('ck').done = 0; render(); } }, 25000);
@@ -4556,7 +4606,7 @@ document.addEventListener('change', e => {
 });
 window.addEventListener('hashchange', () => { if (['checkin', 'automacoes'].includes(cur()) && !$('#drawer').hidden) closeDrawer(); });
 // fila e formulário abertos em abas diferentes do mesmo navegador
-window.addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { D = JSON.parse(e.newValue); if ($('#drawer').hidden && cur() !== 'checkin') render(); else renderNav(); } catch (err) {} } });
+window.addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { D = JSON.parse(e.newValue); if (D && D.v === 1) window.DADOS_ILEGIVEIS = false; if ($('#drawer').hidden && cur() !== 'checkin') render(); else renderNav(); } catch (err) {} } });
 setInterval(() => { if (cur() === 'recepcao' && $('#drawer').hidden && !(document.activeElement && document.activeElement.matches('select,input,textarea'))) render(); }, 30000);
 
 const ckCss = document.createElement('style');
@@ -4752,8 +4802,15 @@ function seedPresenca(ext) {
 }
 
 /* ---------- contato: CPF editável pela equipe ---------- */
-SCHEMA.contato.fields.splice(SCHEMA.contato.fields.findIndex(f => f.k === 'telefone') + 1, 0, { k: 'cpf', l: 'CPF', h: 'Só a equipe vê. Nas listas aparece mascarado.' });
-SCHEMA.contato.validate = v => v.cpf && !cpfOk(v.cpf) && !D.contatos.some(c => c.cpf === v.cpf) ? 'CPF inválido: confira os 11 números.' : '';
+SCHEMA.contato.fields.splice(SCHEMA.contato.fields.findIndex(f => f.k === 'telefone') + 1, 0, { k: 'cpf', l: 'CPF', h: 'Depois de salvo, só o Administrador vê o número completo.' });
+SCHEMA.contato.exibir = (k, v) => k === 'cpf' && v && !ehAdmin() ? cpfMask(v) : v;
+// quem não é Administrador recebe o CPF mascarado no formulário; sem mexer nele, vale o que já estava salvo
+SCHEMA.contato.validate = v => {
+  const it = byId('contatos', +(($('#frm') || {}).dataset || {}).id || 0);
+  if (it && it.cpf && !ehAdmin() && v.cpf === cpfMask(it.cpf)) v.cpf = it.cpf;
+  return cpfErro(v, it);
+};
+const cpfErro = (v, it) => v.cpf && !cpfOk(v.cpf) && !(it && it.cpf === v.cpf) ? 'CPF inválido: confira os 11 números.' : '';
 { const _after = SCHEMA.contato.after; SCHEMA.contato.after = x => { if (_after) _after(x); if (x.cpf) x.cpf = cpfFmt(x.cpf); }; }
 
 /* ---------- saída sem atendimento ---------- */
@@ -4909,7 +4966,7 @@ function prDados(tabk, o) {
 function prBusca() {
   const st = prSt(), q = norm(st.q.trim()), qd = cpfDig(st.q);
   let base;
-  if (q.length >= 2) base = D.contatos.filter(c => norm(c.nome).includes(q) || (qd.length >= 3 && (cpfDig(c.cpf).includes(qd) || soDig(c.telefone).includes(qd))));
+  if (q.length >= 2) base = D.contatos.filter(c => norm(c.nome).includes(q) || (qd.length >= 3 && ((ehAdmin() ? cpfDig(c.cpf).includes(qd) : qd.length === 11 && cpfDig(c.cpf) === qd) || soDig(c.telefone).includes(qd))));
   else { const ids = new Set(prPeriodo().map(k => k.contato)); base = D.contatos.filter(c => ids.has(c.id)); }
   return base.map(c => { const K = prPeriodo().filter(k => k.contato === c.id), P = presencasDe(c.id); return { c, n: q.length >= 2 ? P.filter(p => p.status !== 'Cancelado').length : K.length, at: (q.length >= 2 ? P : K).filter(k => k.status === 'Atendido').length, sa: (q.length >= 2 ? P : K).filter(k => k.status === 'Saiu sem atendimento').length, ult: P.length ? P[0].data : null }; })
     .filter(x => x.n || q.length >= 2).sort((a, b) => b.n - a.n || (a.ult < b.ult ? 1 : -1)).slice(0, q.length >= 2 ? 30 : 15);
@@ -4952,7 +5009,7 @@ function openExport(fmt, decl) {
     ${pac ? '<p class="note">Leva todos os registros de presença, as duas cadeias de eventos e a política de retenção, com CPF completo, para guarda ou migração de sistema.</p>' : decl ? '' : `<dl class="kv"><dt>Conteúdo</dt><dd>${esc(T.titulo)}${T.todo ? ' (todo o histórico)' : ` · ${fD(st.de)} a ${fD(st.ate)}`}</dd><dt>Linhas</dt><dd class="num">${fN(T.rows.length)}</dd></dl>`}
     <div class="fld"><label for="pr-fin">Finalidade *</label><select id="pr-fin">${[...FINALIDADES, 'Outra'].map((f, i) => `<option ${decl ? (i === 2 ? 'selected' : '') : (i === 0 ? 'selected' : '')}>${esc(f)}</option>`).join('')}</select></div>
     <div class="fld" id="pr-fin-o-f" hidden><label for="pr-fin-o">Descreva a finalidade *</label><input id="pr-fin-o" maxlength="120"></div>
-    ${pac ? '' : decl ? '<p class="note">A declaração leva o CPF completo porque é entregue ao próprio visitante.</p>' : `
+    ${pac ? '' : decl ? `<p class="note">${podeExportar() ? 'A declaração leva o CPF completo porque é entregue ao próprio visitante.' : 'No seu perfil, a declaração sai com o CPF mascarado.'}</p>` : `
     <label class="switch"><input type="checkbox" id="pr-cpf" ${adm ? '' : 'disabled'}>Incluir CPF completo</label>
     ${st.tab === 'atendidos' ? `<label class="switch"><input type="checkbox" id="pr-sens" ${adm ? '' : 'disabled'}>Incluir o que foi discutido (pode conter dado sensível)</label>` : ''}
     ${adm ? '' : `<p class="note">Seu perfil é ${esc(perfilAtual())}: o arquivo sai com CPF mascarado${st.tab === 'atendidos' ? ' e sem o que foi discutido' : ''}. Só o perfil Administrador libera esses campos.</p>`}`}
@@ -5037,7 +5094,7 @@ async function gerarDeclaracao(ref, fin) {
   const cid = k ? k.contato : v.contato, c = byId('contatos', cid) || {}, cpf = (k && k.cpf) || c.cpf || '';
   const data = k ? k.data : v.data, dv = pd(data), atd = k ? k.atendente : v.atendente, protocolo = v ? v.protocolo || '' : '';
   const ext = `${dv.getDate()} de ${MES[dv.getMonth()]} de ${dv.getFullYear()}`;
-  let texto = `Declaramos, para os devidos fins, que ${c.nome || k.nome}${cpf ? `, CPF ${cpfFmt(cpf)},` : ''} compareceu ao ${PM.gabinete}, na ${PM.casa}, no dia ${ext}`;
+  let texto = `Declaramos, para os devidos fins, que ${c.nome || k.nome}${cpf ? `, CPF ${podeExportar() ? cpfFmt(cpf) : cpfMask(cpf)},` : ''} compareceu ao ${PM.gabinete}, na ${PM.casa}, no dia ${ext}`;
   if (k) {
     texto += `, com check-in registrado na recepção às ${fT(k.chegada)}.`;
     texto += k.status === 'Atendido' ? ` O atendimento ocorreu das ${fT(k.inicio)} às ${fT(k.fim)}, com ${mName(atd)}${protocolo ? `, registro ${protocolo}` : ''}.` : ` Não houve atendimento: a saída foi registrada às ${fT(k.fim)}.`;
@@ -5060,7 +5117,7 @@ async function gerarDeclaracao(ref, fin) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(7.8); doc.setTextColor(86, 101, 94);
   doc.text(doc.splitTextToSize(pdfTxt('Resumo SHA-256 dos dados deste registro, emitido em ' + fDH(agoraT) + '. O gabinete confere o código no próprio sistema. Neste protótipo não há conferência on-line.'), W - 2 * M - 10), M + 5, 249.5);
   pdfRodape(doc, W, 297, `Documento com dados pessoais (LGPD), emitido para: ${fin}. Gerado por ${mName(USUARIO)} em ${fDH(agoraT)}.`);
-  registrar('trilha', 'Declaração emitida', { contato: cid, nome: c.nome || k.nome, data }, { finalidade: fin, codigo, cpf: 'Completo', hashDosDados: sha256hex(JSON.stringify(dados)) });
+  registrar('trilha', 'Declaração emitida', { contato: cid, nome: c.nome || k.nome, data }, { finalidade: fin, codigo, cpf: podeExportar() ? 'Completo' : 'Mascarado', hashDosDados: sha256hex(JSON.stringify(dados)) });
   save(); closeDrawer(); render();
   await baixar(`Declaração de comparecimento ${c.nome || k.nome} ${fD(data).replace(/\//g, '-')}.pdf`, doc.output('blob'), 'Declaração salva');
 }
@@ -5547,14 +5604,14 @@ function avVerificar() {
 function avRender() {
   let box = $('#avisos');
   if (!box) { document.body.insertAdjacentHTML('beforeend', '<div id="avisos" class="avisos" role="region" aria-label="Avisos de atendimento"></div>'); box = $('#avisos'); }
-  const P = avPendentes(), mostra = P.slice(0, 3), bloqueado = P.some(k => (avTocados[k.id] || {}).estado === 'bloqueado') && AC && AC.state !== 'running';
+  const P = avPendentes(), MAX = matchMedia('(max-width:640px)').matches ? 1 : 3, mostra = P.slice(0, MAX), bloqueado = P.some(k => (avTocados[k.id] || {}).estado === 'bloqueado') && AC && AC.state !== 'running';
   box.innerHTML = mostra.map(k => `<article class="aviso" role="alert" aria-live="assertive">
     <p class="eyebrow">Visitante aguardando você</p>
     <b class="aviso-nome">${esc(k.nome)}</b>
     <span class="aviso-det">Senha <span class="mono">${senhaTxt(k)}</span> · ${esc(k.motivo)}${k.bairro ? ' · ' + esc(k.bairro) : ''}</span>
     <span class="aviso-det num">Na fila desde ${fT(k.filaEm || k.chegada)} · esperando há ${fMin(minEntre(k.chegada, agora()))}</span>
     <div class="ck-act"><button type="button" class="btn sm primary" data-act="av-iniciar" data-id="${k.id}">Iniciar atendimento</button><button type="button" class="btn sm" data-act="av-ciente" data-id="${k.id}">Ciente</button><a href="#recepcao" class="linkbtn">Ver fila</a></div>
-  </article>`).join('') + (P.length > 3 ? `<a class="aviso-mais" href="#recepcao">+ ${P.length - 3} ${P.length - 3 === 1 ? 'pessoa aguardando' : 'pessoas aguardando'}</a>` : '') + (bloqueado ? '<button type="button" class="aviso-som" data-act="av-som">O navegador bloqueou o som. Clique aqui para ativar.</button>' : '');
+  </article>`).join('') + (P.length > MAX ? `<a class="aviso-mais" href="#recepcao">+ ${P.length - MAX} ${P.length - MAX === 1 ? 'pessoa aguardando' : 'pessoas aguardando'}</a>` : '') + (bloqueado ? '<button type="button" class="aviso-som" data-act="av-som"><span class="so-largo">O navegador bloqueou o som. Clique aqui para ativar.</span><span class="so-cel">Ativar som</span></button>' : '');
   const sino = $('#sino'); if (sino) { const n = typeof avNaoLidos === 'function' ? avNaoLidos().length : P.length; sino.dataset.n = n; sino.classList.toggle('tem', n > 0); sino.querySelector('.n').textContent = n > 99 ? '99+' : (n || ''); sino.setAttribute('aria-label', n ? `Avisos: ${n} não ${n === 1 ? 'lido' : 'lidos'}` : 'Avisos: nenhum não lido'); sino.setAttribute('aria-expanded', !!$('#avpainel:not([hidden])')); }
   if (typeof avPainelRender === 'function') avPainelRender();
 }
@@ -5657,7 +5714,12 @@ button.user:hover{background:var(--surface-2)}
 .av-st{font-size:12px;color:var(--muted)}
 .av-st.ok{color:var(--ok)} .av-st.info{color:var(--info)} .av-st.warn{color:var(--warn)}
 body.kiosk .avisos{display:none}
-@media (max-width:640px){.avisos{left:16px;right:16px;width:auto}}
+.aviso-som .so-cel{display:none}
+.ck-conf{display:grid;gap:8px;margin:14px 0 8px}.ck-conf .btn{white-space:normal;height:auto;min-height:36px;text-align:left}
+.ck-conf-b{justify-self:start;border-color:var(--warn);color:var(--warn)}
+@media (max-width:640px){.avisos{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;gap:4px}
+.aviso{padding:8px 10px;gap:0;grid-template-columns:1fr;font-size:13px}.aviso .eyebrow,.aviso-det.num{display:none}.aviso-nome{font-size:14px}.aviso-det{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aviso-som .so-largo{display:none}.aviso-som .so-cel{display:inline}.aviso-mais,.aviso-som{font-size:12px;padding:4px 8px}}
 /* com a ficha ou o formulário aberto, o aviso vai para a esquerda para não cobrir o botão Salvar; no celular, o sino segue mostrando */
 body:has(#drawer:not([hidden])) .avisos{right:auto;left:calc(16px + env(safe-area-inset-left,0px))}
 @media (max-width:900px){body:has(#drawer:not([hidden])) .avisos{display:none}}
@@ -9507,6 +9569,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       _save();
       tirarFoto();
       try {
+        if (W.DADOS_ILEGIVEIS) return;                  // a faixa de dados ilegíveis já avisa
         if (W.BK_COFRE && W.BK_COFRE.travado) return;   // tela de entrada: nada é gravado de propósito
         const lido = localStorage.getItem(KEY), txt = JSON.stringify(D);
         const falhou = lido == null || lido.length !== txt.length || !!(W.BK_COFRE && W.BK_COFRE.ultimaFalha);
@@ -9526,6 +9589,20 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     const html = BS_FAIXAS.map(f => { try { return f.fn() || ''; } catch (e) { console.warn('faixa', f.id, e); return ''; } }).filter(Boolean).join('');
     if (html) wrap.insertAdjacentHTML('afterbegin', `<div class="bs-faixas">${html}</div>`);
   }
+  let ILEG_BAIXOU = false;
+  bsFaixa('dados-ilegiveis', () => W.DADOS_ILEGIVEIS ? `<div class="callout bs-crit" role="alert"><span><b>Os dados salvos neste navegador não puderam ser lidos.</b> Eles continuam guardados e nada está sendo gravado por cima. A tela mostra dados de exemplo. Baixe os dados originais antes de começar de novo.</span><button type="button" class="btn sm" data-act="ileg-baixar">Baixar dados originais</button><button type="button" class="btn sm" data-act="ileg-novo" ${ILEG_BAIXOU ? '' : 'disabled'}>Começar de novo</button></div>` : '', 5);
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-act="ileg-baixar"],[data-act="ileg-novo"]'); if (!a || !W.DADOS_ILEGIVEIS) return;
+    if (a.dataset.act === 'ileg-baixar') {
+      const u = URL.createObjectURL(new Blob([localStorage.getItem(KEY) || ''], { type: 'text/plain;charset=utf-8' })), l = document.createElement('a');
+      l.href = u; l.download = `dados-originais-${hoje()}.txt`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+      ILEG_BAIXOU = true; pintarFaixas(); return;
+    }
+    if (!ILEG_BAIXOU || !confirm('Os dados originais deste navegador serão substituídos. Confirme que o arquivo foi baixado. Começar de novo?')) return;
+    W.DADOS_ILEGIVEIS = false;
+    registrar('trilha', 'Dados ilegíveis substituídos', { nome: 'Armazenamento deste navegador' }, { originalBaixado: true, perfil: perfilAtual() });
+    save(); render(); toast('Gravação religada. Se tiver um backup, restaure-o agora.');
+  });
   bsFaixa('falha-gravacao', () => W.BS_FALHA_GRAVACAO ? `<div class="callout bs-crit" role="alert"><span><b>Os dados não estão sendo gravados neste navegador.</b> Baixe um backup agora. O armazenamento pode estar cheio ou bloqueado.</span><button type="button" class="btn sm" data-act="bs-falha-backup">Baixar backup</button></div>` : '', 10);
 
   /* ------------------------------------------------------------------
@@ -15397,6 +15474,7 @@ body[data-theme="industrial"] .rl-mods{border:1.5px solid var(--fg)}
     if (norm(v[0].login) === norm(v[1].login)) return err('bk-ligar-err', 'Os dois logins precisam ser diferentes.');
     if (!$('#bk-l-ciente').checked) { $('#bk-l-ciente').focus(); return err('bk-ligar-err', 'Marque que entende que senha perdida não se recupera.'); }
     err('bk-ligar-err', '');
+    if (window.DADOS_ILEGIVEIS) return err('bk-ligar-err', 'Os dados salvos neste navegador não puderam ser lidos. Resolva o aviso do topo antes de ligar a senha.');
     await bkBaixarBackup('Antes de ligar a senha');
     registrar('trilha', 'Acesso por senha ligado', { nome: 'Acesso por senha' }, { logins: v.map(x => x.login), perfil: perfilAtual(), autenticacao: 'sem senha' });
     save();
