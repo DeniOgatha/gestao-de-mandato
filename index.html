@@ -9711,7 +9711,19 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     registrar('trilha', 'Dados ilegíveis substituídos', { nome: 'Armazenamento deste navegador' }, { originalBaixado: true, perfil: perfilAtual() });
     save(); render(); toast('Gravação religada. Se tiver um backup, restaure-o agora.');
   });
-  bsFaixa('falha-gravacao', () => W.BS_FALHA_GRAVACAO ? `<div class="callout bs-crit" role="alert"><span><b>Os dados não estão sendo gravados neste navegador.</b> Baixe um backup agora. O armazenamento pode estar cheio ou bloqueado.</span><button type="button" class="btn sm" data-act="bs-falha-backup">Baixar backup</button></div>` : '', 10);
+  // o que ocupa o armazenamento, para o aviso dizer a causa: cheio (e de quem é o espaço) ou bloqueado
+  const usoDoEspaco = () => {
+    try {
+      const b = 'gestao-mandato-demo-v1', g = { 'Homologação': 0, 'Teste': 0, 'Produção': 0, 'Outros': 0 }; let tot = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i), n = (k.length + (localStorage.getItem(k) || '').length) * 2; tot += n;
+        g[k.startsWith(b + '-homologacao') ? 'Homologação' : k.startsWith(b + '-teste') ? 'Teste' : k.startsWith(b) ? 'Produção' : 'Outros'] += n;
+      }
+      const partes = Object.entries(g).filter(([, n]) => n > 2e4).map(([k, n]) => `${k} ${fmtBytes(n)}`).join(', ');
+      return tot > 7e6 ? `O armazenamento está cheio (${partes}).` : `O navegador recusou a gravação, embora haja espaço${partes ? ` (${partes})` : ''}. Veja se é uma janela anônima ou se os dados de sites estão bloqueados.`;
+    } catch (e) { return 'O navegador está bloqueando o armazenamento deste site.'; }
+  };
+  bsFaixa('falha-gravacao', () => W.BS_FALHA_GRAVACAO ? `<div class="callout bs-crit" role="alert"><span><b>Os dados não estão sendo gravados neste navegador.</b> Baixe um backup agora. ${esc(usoDoEspaco())}</span><button type="button" class="btn sm" data-act="bs-falha-backup">Baixar backup</button></div>` : '', 10);
 
   /* ------------------------------------------------------------------
      Tipos mínimos novos e metadados dos antigos
@@ -10726,7 +10738,38 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   const BS_DEM_DIA = T0 + '#v5';
   /* Com mais de uma aba aberta, cada gravação faz as outras relerem os dados. O que depende do cargo ou da versão da página
      só é trocado ao abrir a página (abrindo), e as datas só andam para a frente: assim duas abas nunca se desfazem uma à outra. */
+  /* Teste e homologação: uma falha antiga (duas abas em cargos diferentes) gravou milhares de eventos repetidos dos exemplos
+     e encheu o espaço do navegador, que os ambientes dividem. Ao abrir, esses eventos de exemplo saem e a cadeia é refeita com
+     os demais, na mesma ordem e data, cada um com o hash original; um evento anota quantos saíram e a cabeça anterior.
+     Produção nunca é alterada. */
+  const BS_LIMITE_EX = 1000;
+  function bsEnxugar(o) {
+    let fez = false;
+    for (const c of ['registro', 'trilha']) {
+      const L = o && o[c]; if (!Array.isArray(L)) continue;
+      const ex = e => !!(e.dados && e.dados.exemplo === true), n = L.filter(ex).length; if (n < BS_LIMITE_EX) continue;
+      const nova = [], por = (e, hashOriginal) => {
+        const x = { n: nova.length + 1, em: e.em, fonte: e.fonte, por: e.por, tipo: e.tipo, ref: e.ref, dados: hashOriginal ? { ...e.dados, hashOriginal } : e.dados, ant: nova.length ? nova[nova.length - 1].hash : '0'.repeat(64) };
+        x.hash = hashEv(x); nova.push(x);
+      };
+      for (const e of L) if (!ex(e)) por(e, e.hash);
+      por({ em: agoraS(), fonte: 'relógio do aparelho', por: USUARIO, tipo: 'Migração de dados', ref: { nome: 'Eventos repetidos dos exemplos' }, dados: { exemplo: true, eventosDeExemploRetirados: n, eventosAntes: L.length, cabecaAntes: L[L.length - 1].hash } });
+      o[c] = nova; fez = true;
+    }
+    return fez;
+  }
+  function bsLiberarEspaco() {
+    if (AMBIENTE.k === 'producao') return;
+    const base = 'gestao-mandato-demo-v1-';
+    for (const k of ['teste', 'homologacao']) {
+      if (base + k === KEY) continue;
+      try { const s = localStorage.getItem(base + k); if (!s || s.length < 1e6) continue; const o = JSON.parse(s); if (o && o.v === 1 && bsEnxugar(o)) localStorage.setItem(base + k, JSON.stringify(o)); } catch (e) { console.warn('espaço', k, e); }
+    }
+    if (window.DADOS_ILEGIVEIS || (window.BK_COFRE && window.BK_COFRE.travado)) return;
+    try { if (bsEnxugar(D)) localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { console.warn('espaço', e); }
+  }
   function bsMigrar(abrindo) {
+    if (abrindo) bsLiberarEspaco();
     // troca de perfil do mandato pedida na carga anterior com o sistema em estado de exemplo: os exemplos são refeitos
     // para o novo cargo; registro e trilha continuam os mesmos (nada sai das cadeias), e a troca entra na trilha
     let troca = null;
