@@ -5640,8 +5640,9 @@ function avRender() {
 let avTitulo = null;
 setInterval(() => {
   const n = avPendentes().length;
-  if (!n) { if (avTitulo) { document.title = avTitulo; avTitulo = null; } return; }
-  if (!document.title.startsWith('(')) { avTitulo = document.title; document.title = `(${n}) Visitante aguardando`; } else if (avTitulo) { document.title = avTitulo; }
+  // número fixo na frente do título; alternar o texto fazia a aba parecer tremer
+  const base = document.title.replace(/^\(\d+\) /, ''), t = n ? `(${n}) ${base}` : base;
+  if (document.title !== t) document.title = t;
 }, 1500);
 setInterval(avVerificar, 10000);
 // dados vindos de outra aba: nova fotografia antes de qualquer mudança desta aba, para o registro não perder eventos
@@ -10594,7 +10595,9 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   }
   // dia da renovação + versão das demandas de exemplo: uma versão nova renova no mesmo dia em que é publicada
   const BS_DEM_DIA = T0 + '#v5';
-  function bsMigrar() {
+  /* Com mais de uma aba aberta, cada gravação faz as outras relerem os dados. O que depende do cargo ou da versão da página
+     só é trocado ao abrir a página (abrindo), e as datas só andam para a frente: assim duas abas nunca se desfazem uma à outra. */
+  function bsMigrar(abrindo) {
     // troca de perfil do mandato pedida na carga anterior com o sistema em estado de exemplo: os exemplos são refeitos
     // para o novo cargo; registro e trilha continuam os mesmos (nada sai das cadeias), e a troca entra na trilha
     let troca = null;
@@ -10661,7 +10664,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       }
       D.ajustes.demandasV2 = true; mud = true;
     }
-    if (D.ajustes.demandasDia !== BS_DEM_DIA) {
+    if (!(String(D.ajustes.demandasDia || '') >= BS_DEM_DIA)) {
       // demandas de exemplo do núcleo, intocadas: refeitas com a versão atual e prazos contados a partir de hoje,
       // para não envelhecerem até ficarem todas vencidas. Com qualquer uso real, nada é trocado.
       const r = refSeed(), lig = new Set([...(D.visitas || []).map(v => v.demanda), ...(D.checkins || []).map(k => k.demanda)].filter(Boolean));
@@ -10685,7 +10688,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       }
       D.ajustes.demandasDia = BS_DEM_DIA; mud = true;
     }
-    if (D.ajustes.atendDia !== T0) {
+    if (!(String(D.ajustes.atendDia || '') >= T0)) {
       // captação, caixa de entrada e recepção de exemplo, intocadas: datas trazidas para hoje, como as demandas
       if (bsEstadoDeExemplo()) {
         const r = refSeed();
@@ -10713,7 +10716,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
       }
       D.ajustes.atendDia = T0; mud = true;
     }
-    if (D.ajustes.demExDia !== T0) {
+    if (!(String(D.ajustes.demExDia || '') >= T0)) {
       // demandas do bloco v21 e da recepção, intocadas: as datas andam com o calendário, como as demais de exemplo.
       // Nas do v21 o último andamento fica 5 dias atrás (14 na arquivada); a da recepção fica no dia da visita que a abriu.
       if (bsEstadoDeExemplo()) {
@@ -10734,7 +10737,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
     }
     // emendas de exemplo que ninguém mexeu acompanham o cargo e a versão da lista; as demais ficam como estão
     const emEx = 'v3:' + PERFIL_ID;
-    if (D.ajustes.exemplosV21 && D.ajustes.emendasEx !== emEx) {
+    if (D.ajustes.exemplosV21 && D.ajustes.emendasEx !== emEx && (abrindo === true || !D.ajustes.emendasEx)) {
       const fora = new Set((D.carteira || []).filter(bsEmendaIntocada).map(x => x.id));
       if (fora.size) {
         D.carteira = D.carteira.filter(x => !fora.has(x.id)); bsSemearExemplos('emendas'); tirarFoto();
@@ -10792,7 +10795,7 @@ td.bs-acoes{white-space:nowrap;text-align:right}
   // fim do bloco: instala os despachantes, migra e redesenha a primeira tela já com o filtro de cancelados
   for (const t of Object.keys(SCHEMA)) garantirDespacho(t);
   tirarFoto();
-  try { bsMigrar(); } catch (e) { console.warn('v21: migração', e); }
+  try { bsMigrar(true); } catch (e) { console.warn('v21: migração', e); }
   BS_D = D;
   render();
 }
@@ -15952,6 +15955,18 @@ function trocarPerfil(id) {
   }
   recarregarCom(`Trocando para ${PERFIS_MANDATO[id].curto}…`);
 }
+// o cargo vale para o navegador todo: trocado em outra aba, esta reabre com o cargo novo, sem interromper quem está preenchendo algo
+window.addEventListener('storage', e => {
+  if (e.key !== PERFIL_KEY || !e.newValue || e.newValue === PERFIL_ID || !PERFIS_MANDATO[e.newValue]) return;
+  const tentar = () => {
+    let k = null; try { k = localStorage.getItem(PERFIL_KEY); } catch (x) {}
+    if (!k || k === PERFIL_ID || !PERFIS_MANDATO[k]) return;
+    const dr = document.getElementById('drawer'), ae = document.activeElement;
+    if (cur() === 'checkin' || (dr && !dr.hidden) || (document.hasFocus() && ae && ae.matches('input,textarea'))) { setTimeout(tentar, 2000); return; }
+    recarregarCom(`Trocando para ${PERFIS_MANDATO[k].curto}…`);
+  };
+  setTimeout(tentar, 2500);
+});
 function registrarTrocaPerfil(de, para, ids) {
   const n = ids ? Object.fromEntries(Object.entries(ids).map(([c, L]) => [c, L.length])) : {};
   registrar('trilha', 'Perfil do mandato alterado', { nome: PERFIS_MANDATO[para].rotulo }, { de, para, dadosMantidos: true, exemplosIntocadosTrocados: n }); save();
