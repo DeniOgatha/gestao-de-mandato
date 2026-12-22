@@ -15,7 +15,8 @@ Fontes, baixadas a cada execução:
 
 Se a pasta de saída já tem uma execução anterior, ela serve de base de comparação:
 quedas grandes nos totais abortam sem gravar nada, e notícias que falharem ficam
-com as da execução anterior. Sem execução anterior, a base é o próprio index.html.
+com as da execução anterior. Uma fonte fora do ar não derruba as outras: a parte
+dela fica com os dados anteriores, com aviso. Sem execução anterior, a base é o próprio index.html.
 """
 import base64, csv, gzip, io, json, os, re, sys, tempfile, time, unicodedata, urllib.parse, urllib.request, zipfile
 import collections, concurrent.futures as cf, xml.etree.ElementTree as ET
@@ -33,12 +34,20 @@ TMP = tempfile.mkdtemp(prefix='federal-')
 os.makedirs(OUT, exist_ok=True)
 
 
-def baixar(url, tentativas=4):
+class Falha(RuntimeError):
+    """Download que não deu certo. inexistente: o servidor respondeu que o arquivo não existe (404)."""
+    inexistente = False
+
+
+def baixar(url, tentativas=3, espera=60):
     for t in range(tentativas):
         try:
-            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=180).read()
+            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=espera).read()
         except Exception as e:
-            if t == tentativas - 1: raise RuntimeError(f'falhou: {url} ({e})')
+            nao_ha = getattr(e, 'code', None) == 404
+            if nao_ha or t == tentativas - 1:
+                f = Falha(f'falhou: {url} ({e})'); f.inexistente = nao_ha
+                raise f
             time.sleep(5 * (t + 1))
 
 
@@ -53,8 +62,8 @@ def anual(url, nome, y):
     """Arquivo de um ano. O do ano corrente pode ainda não existir (início de janeiro): fica sem ele, com aviso."""
     try:
         return arquivo(url, nome)
-    except RuntimeError as e:
-        if y != ANO: raise
+    except Falha as e:
+        if y != ANO or not e.inexistente: raise  # sem conexão não é o mesmo que arquivo ainda não publicado
         status['avisos'].append(f'{url.rsplit("/", 1)[-1]} ainda não está disponível: o ano {y} ficou sem esse arquivo')
         return None
 
@@ -100,108 +109,129 @@ CAM_ANT, FED_ANT = anterior('camara.b64', 'dados-camara'), anterior('federal.b64
 status = {'execucao': HOJE.isoformat(), 'avisos': []}
 
 # ---------- proposições da Câmara ----------
-# a mesma proposição aparece em vários arquivos anuais; fica a de status mais recente
-props = {}
-for y in range(2019, ANO + 1):
-    c = anual(f'{CAMARA}/arquivos/proposicoes/csv/proposicoes-{y}.csv', f'p{y}.csv', y)
-    if not c: continue
-    for r in ler_csv(c):
-        i = r['id']; d = r['ultimoStatus_dataHora'] or ''
-        if i in props and props[i]['ud'] >= d: continue
-        props[i] = {'t': r['siglaTipo'], 'n': r['numero'], 'a': r['ano'], 'e': r['ementa'].strip(), 'ap': (r['dataApresentacao'] or '')[:10], 'ud': d,
-                    's': r['ultimoStatus_descricaoSituacao'].strip(), 'o': r['ultimoStatus_siglaOrgao'].strip(), 'rg': r['ultimoStatus_regime'].strip(),
-                    'tr': r['ultimoStatus_descricaoTramitacao'].strip()}
-    os.remove(c)
-print('proposições:', len(props), flush=True)
-aut = collections.defaultdict(dict)  # deputado -> {proposição: ordem de assinatura}
-for y in range(2019, ANO + 1):
-    c = anual(f'{CAMARA}/arquivos/proposicoesAutores/csv/proposicoesAutores-{y}.csv', f'a{y}.csv', y)
-    if not c: continue
-    for r in ler_csv(c):
-        d = r['idDeputadoAutor']
-        if d in DSET and r['idProposicao'] in props:
-            o = int(r['ordemAssinatura'] or 99); aut[d][r['idProposicao']] = min(o, aut[d].get(r['idProposicao'], 99))
-    os.remove(c)
-temas = collections.defaultdict(set)
-for y in range(2023, ANO + 1):
-    c = anual(f'{CAMARA}/arquivos/proposicoesTemas/csv/proposicoesTemas-{y}.csv', f't{y}.csv', y)
-    if not c: continue
-    for r in ler_csv(c):
-        temas[r['uriProposicao'].rsplit('/', 1)[-1]].add(r['tema'].strip())
-    os.remove(c)
+def gerar_camara():
+    # a mesma proposição aparece em vários arquivos anuais; fica a de status mais recente
+    props = {}
+    for y in range(2019, ANO + 1):
+        c = anual(f'{CAMARA}/arquivos/proposicoes/csv/proposicoes-{y}.csv', f'p{y}.csv', y)
+        if not c: continue
+        for r in ler_csv(c):
+            i = r['id']; d = r['ultimoStatus_dataHora'] or ''
+            if i in props and props[i]['ud'] >= d: continue
+            props[i] = {'t': r['siglaTipo'], 'n': r['numero'], 'a': r['ano'], 'e': r['ementa'].strip(), 'ap': (r['dataApresentacao'] or '')[:10], 'ud': d,
+                        's': r['ultimoStatus_descricaoSituacao'].strip(), 'o': r['ultimoStatus_siglaOrgao'].strip(), 'rg': r['ultimoStatus_regime'].strip(),
+                        'tr': r['ultimoStatus_descricaoTramitacao'].strip()}
+        os.remove(c)
+    print('proposições:', len(props), flush=True)
+    aut = collections.defaultdict(dict)  # deputado -> {proposição: ordem de assinatura}
+    for y in range(2019, ANO + 1):
+        c = anual(f'{CAMARA}/arquivos/proposicoesAutores/csv/proposicoesAutores-{y}.csv', f'a{y}.csv', y)
+        if not c: continue
+        for r in ler_csv(c):
+            d = r['idDeputadoAutor']
+            if d in DSET and r['idProposicao'] in props:
+                o = int(r['ordemAssinatura'] or 99); aut[d][r['idProposicao']] = min(o, aut[d].get(r['idProposicao'], 99))
+        os.remove(c)
+    temas = collections.defaultdict(set)
+    for y in range(2023, ANO + 1):
+        c = anual(f'{CAMARA}/arquivos/proposicoesTemas/csv/proposicoesTemas-{y}.csv', f't{y}.csv', y)
+        if not c: continue
+        for r in ler_csv(c):
+            temas[r['uriProposicao'].rsplit('/', 1)[-1]].add(r['tema'].strip())
+        os.remove(c)
 
-# a base tem tramitações agendadas para depois de hoje: a referência nunca passa da data de geração
-REF = min(max(p['ud'] for p in props.values() if p['ud'])[:10], HOJE.isoformat())
-ref = date.fromisoformat(REF)
-FIM = {'Arquivada', 'Aguardando Remessa ao Arquivo', 'Tramitação Finalizada', 'Transformado em Norma Jurídica', 'Transformado em nova proposição', 'Retirado pelo(a) Autor(a)', 'Devolvida ao(à) Autor(a)', 'Perdeu a Eficácia'}
-APROV = {'Aguardando Envio ao Senado Federal', 'Aguardando Apreciação pelo Senado Federal', 'Aguardando Envio ao Executivo', 'Aguardando Sanção', 'Aguardando Autógrafos na Mesa', 'Enviada ao Congresso Nacional'}
-def dias(d): return (ref - date.fromisoformat(d[:10])).days if d else 9999
-def tram(p): return bool(p['s']) and p['s'] not in FIM and p['s'] != '<Não Definido>'
+    # a base tem tramitações agendadas para depois de hoje: a referência nunca passa da data de geração
+    REF = min(max(p['ud'] for p in props.values() if p['ud'])[:10], HOJE.isoformat())
+    ref = date.fromisoformat(REF)
+    FIM = {'Arquivada', 'Aguardando Remessa ao Arquivo', 'Tramitação Finalizada', 'Transformado em Norma Jurídica', 'Transformado em nova proposição', 'Retirado pelo(a) Autor(a)', 'Devolvida ao(à) Autor(a)', 'Perdeu a Eficácia'}
+    APROV = {'Aguardando Envio ao Senado Federal', 'Aguardando Apreciação pelo Senado Federal', 'Aguardando Envio ao Executivo', 'Aguardando Sanção', 'Aguardando Autógrafos na Mesa', 'Enviada ao Congresso Nacional'}
+    def dias(d): return (ref - date.fromisoformat(d[:10])).days if d else 9999
+    def tram(p): return bool(p['s']) and p['s'] not in FIM and p['s'] != '<Não Definido>'
 
-dic = {k: [] for k in ('s', 'rg', 'tema', 'o', 'tr')}; pos = {k: {} for k in dic}
-def ix(k, v):
-    if v not in pos[k]: pos[k][v] = len(dic[k]); dic[k].append(v)
-    return pos[k][v]
+    dic = {k: [] for k in ('s', 'rg', 'tema', 'o', 'tr')}; pos = {k: {} for k in dic}
+    def ix(k, v):
+        if v not in pos[k]: pos[k][v] = len(dic[k]); dic[k].append(v)
+        return pos[k][v]
 
-ag, lista = {}, {}
-for d in DEPS:
-    A = aut.get(d, {}); L = [(i, props[i], o) for i, o in A.items()]
-    if not L: continue
-    T = [p for _, p, _ in L if tram(p)]
-    ctipo = collections.Counter(p['t'] for _, p, _ in L)
-    cano = collections.Counter(('sem' if p['a'] in ('', '0') else 'antes' if p['a'] < '2019' else p['a']) for _, p, _ in L)
-    csit = collections.Counter(p['s'] for _, p, _ in L if p['s'] and p['s'] != '<Não Definido>')
-    ctema = collections.Counter(t for i, _, _ in L for t in temas.get(i, ()))
-    ult = sorted(L, key=lambda x: x[1]['ud'], reverse=True)[:10]
-    ag[d] = {
-        'k': {'total': len(L), 'tram': len(T), 'aprov': sum(p['s'] in APROV for _, p, _ in L), 'norma': sum(p['s'] == 'Transformado em Norma Jurídica' for _, p, _ in L),
-              'arq': sum(p['s'] in ('Arquivada', 'Aguardando Remessa ao Arquivo') for _, p, _ in L), 'mov30': sum(dias(p['ud']) <= 30 for _, p, _ in L),
-              'p180': sum(dias(p['ud']) > 180 for p in T), 'p365': sum(dias(p['ud']) > 365 for p in T), 'urg': sum(p['rg'].startswith('Urgência') for p in T),
-              'ano': sum(p['a'] == str(ref.year) for _, p, _ in L), 'princ': sum(o == 1 for *_, o in L), 'coaut': sum(o > 1 for *_, o in L)},
-        'tipo': ctipo.most_common(12), 'ano': sorted(cano.items(), key=lambda kv: {'sem': '0', 'antes': '1'}.get(kv[0], kv[0])), 'sit': csit.most_common(12), 'tema': ctema.most_common(15),
-        'ult': [[f"{p['t']} {p['n']}/{p['a']}", p['ud'][:10], p['tr'] or p['s'] or '—', i] for i, p, _ in ult],
-    }
-    if d in ACOMP:
-        lista[d] = [[int(i), p['t'], p['n'], int(p['a'] or 0), (p['e'] if len(p['e']) <= 240 else p['e'][:239].rstrip() + '…'), p['ap'], p['ud'][:10], ix('s', p['s']), ix('o', p['o']), ix('rg', p['rg']), ix('tr', p['tr']),
-                     sorted(ix('tema', t) for t in temas.get(i, ())), 1 if o == 1 else 0] for i, p, o in sorted(L, key=lambda x: x[1]['ud'], reverse=True)]
+    ag, lista = {}, {}
+    for d in DEPS:
+        A = aut.get(d, {}); L = [(i, props[i], o) for i, o in A.items()]
+        if not L: continue
+        T = [p for _, p, _ in L if tram(p)]
+        ctipo = collections.Counter(p['t'] for _, p, _ in L)
+        cano = collections.Counter(('sem' if p['a'] in ('', '0') else 'antes' if p['a'] < '2019' else p['a']) for _, p, _ in L)
+        csit = collections.Counter(p['s'] for _, p, _ in L if p['s'] and p['s'] != '<Não Definido>')
+        ctema = collections.Counter(t for i, _, _ in L for t in temas.get(i, ()))
+        ult = sorted(L, key=lambda x: x[1]['ud'], reverse=True)[:10]
+        ag[d] = {
+            'k': {'total': len(L), 'tram': len(T), 'aprov': sum(p['s'] in APROV for _, p, _ in L), 'norma': sum(p['s'] == 'Transformado em Norma Jurídica' for _, p, _ in L),
+                  'arq': sum(p['s'] in ('Arquivada', 'Aguardando Remessa ao Arquivo') for _, p, _ in L), 'mov30': sum(dias(p['ud']) <= 30 for _, p, _ in L),
+                  'p180': sum(dias(p['ud']) > 180 for p in T), 'p365': sum(dias(p['ud']) > 365 for p in T), 'urg': sum(p['rg'].startswith('Urgência') for p in T),
+                  'ano': sum(p['a'] == str(ref.year) for _, p, _ in L), 'princ': sum(o == 1 for *_, o in L), 'coaut': sum(o > 1 for *_, o in L)},
+            'tipo': ctipo.most_common(12), 'ano': sorted(cano.items(), key=lambda kv: {'sem': '0', 'antes': '1'}.get(kv[0], kv[0])), 'sit': csit.most_common(12), 'tema': ctema.most_common(15),
+            'ult': [[f"{p['t']} {p['n']}/{p['a']}", p['ud'][:10], p['tr'] or p['s'] or '—', i] for i, p, _ in ult],
+        }
+        if d in ACOMP:
+            lista[d] = [[int(i), p['t'], p['n'], int(p['a'] or 0), (p['e'] if len(p['e']) <= 240 else p['e'][:239].rstrip() + '…'), p['ap'], p['ud'][:10], ix('s', p['s']), ix('o', p['o']), ix('rg', p['rg']), ix('tr', p['tr']),
+                         sorted(ix('tema', t) for t in temas.get(i, ())), 1 if o == 1 else 0] for i, p, o in sorted(L, key=lambda x: x[1]['ud'], reverse=True)]
 
-info = {}  # cadastro e gabinete dos acompanhados, sem CPF; se a API falhar fica o da execução anterior
-for d in ACOMP:
-    try:
-        j = json.loads(baixar(f'{CAMARA}/api/v2/deputados/{d}'))['dados']; u = j['ultimoStatus']; g = u.get('gabinete') or {}
-        info[d] = {'nome': u['nome'], 'civil': j['nomeCivil'], 'partido': u['siglaPartido'], 'uf': u['siglaUf'], 'leg': u['idLegislatura'], 'situacao': u.get('situacao'), 'condicao': u.get('condicaoEleitoral'),
-                   'foto': u.get('urlFoto'), 'gabinete': g.get('nome'), 'predio': g.get('predio'), 'andar': g.get('andar'), 'telefone': g.get('telefone'), 'email': g.get('email'),
-                   'redes': j.get('redeSocial') or [], 'site': j.get('urlWebsite'), 'nasc': j.get('dataNascimento'), 'municipio': j.get('municipioNascimento'), 'ufNasc': j.get('ufNascimento'), 'escolaridade': j.get('escolaridade')}
-    except Exception as e:
-        if CAM_ANT and d in CAM_ANT.get('info', {}): info[d] = CAM_ANT['info'][d]
-        status['avisos'].append(f'API da Câmara falhou para o deputado {d}: {e}')
+    info = {}  # cadastro e gabinete dos acompanhados, sem CPF; se a API falhar fica o da execução anterior
+    for d in ACOMP:
+        try:
+            j = json.loads(baixar(f'{CAMARA}/api/v2/deputados/{d}'))['dados']; u = j['ultimoStatus']; g = u.get('gabinete') or {}
+            info[d] = {'nome': u['nome'], 'civil': j['nomeCivil'], 'partido': u['siglaPartido'], 'uf': u['siglaUf'], 'leg': u['idLegislatura'], 'situacao': u.get('situacao'), 'condicao': u.get('condicaoEleitoral'),
+                       'foto': u.get('urlFoto'), 'gabinete': g.get('nome'), 'predio': g.get('predio'), 'andar': g.get('andar'), 'telefone': g.get('telefone'), 'email': g.get('email'),
+                       'redes': j.get('redeSocial') or [], 'site': j.get('urlWebsite'), 'nasc': j.get('dataNascimento'), 'municipio': j.get('municipioNascimento'), 'ufNasc': j.get('ufNascimento'), 'escolaridade': j.get('escolaridade')}
+        except Exception as e:
+            if CAM_ANT and d in CAM_ANT.get('info', {}): info[d] = CAM_ANT['info'][d]
+            status['avisos'].append(f'API da Câmara falhou para o deputado {d}: {e}')
 
-cam = {'ref': REF, 'geradoEm': HOJE.isoformat(), 'dic': dic, 'ag': ag, 'lista': lista, 'info': info}
+    return {'ref': REF, 'geradoEm': HOJE.isoformat(), 'dic': dic, 'ag': ag, 'lista': lista, 'info': info}, len(props)
+
+
+ST_ANT = json.load(open(os.path.join(OUT, 'status.json'), encoding='utf-8')) if os.path.exists(os.path.join(OUT, 'status.json')) else {}
+try:
+    cam, n_props = gerar_camara()
+except Falha as e:
+    if not CAM_ANT: raise
+    cam, n_props = CAM_ANT, ST_ANT.get('proposicoes', 0)
+    status['avisos'].append(f'proposições da Câmara: ficaram as de {cam.get("geradoEm", "antes")}; {e}')
+    print('AVISO:', status['avisos'][-1], flush=True)
+ag, lista, REF = cam['ag'], cam['lista'], cam['ref']
 
 # ---------- cota parlamentar ----------
 cota, cota_cat = collections.defaultdict(lambda: collections.defaultdict(float)), collections.defaultdict(collections.Counter)
-for y in range(2023, ANO + 1):
-    c = anual(f'https://www.camara.leg.br/cotas/Ano-{y}.csv.zip', f'c{y}.zip', y)
-    if not c: continue
-    z = zipfile.ZipFile(c)
-    with z.open(f'Ano-{y}.csv') as fb:
-        for r in csv.DictReader(io.TextIOWrapper(fb, encoding='utf-8-sig'), delimiter=';'):
-            did = r['ideCadastro']
-            if did not in DSET: continue
-            v = float((r['vlrLiquido'] or '0').replace(',', '.'))
-            cota[did][y] += v; cota_cat[did][r['txtDescricao'].capitalize()] += v
-    z.close(); os.remove(c)
+SEM_COTA = set()  # fontes fora do ar nesta execução: 'c' Câmara, 's' Senado
+def sem_fonte(fonte, nome, e):
+    if not FED_ANT: raise e
+    SEM_COTA.add(fonte); status['avisos'].append(f'cota: {nome}: ficaram os valores anteriores; {e}')
+    print('AVISO:', status['avisos'][-1], flush=True)
+try:
+    for y in range(2023, ANO + 1):
+        c = anual(f'https://www.camara.leg.br/cotas/Ano-{y}.csv.zip', f'c{y}.zip', y)
+        if not c: continue
+        z = zipfile.ZipFile(c)
+        with z.open(f'Ano-{y}.csv') as fb:
+            for r in csv.DictReader(io.TextIOWrapper(fb, encoding='utf-8-sig'), delimiter=';'):
+                did = r['ideCadastro']
+                if did not in DSET: continue
+                v = float((r['vlrLiquido'] or '0').replace(',', '.'))
+                cota[did][y] += v; cota_cat[did][r['txtDescricao'].capitalize()] += v
+        z.close(); os.remove(c)
+except Falha as e: sem_fonte('c', 'Câmara', e)
 sen_nomes = {norm(p['senado']['nome']): p['sq'] for p in PESSOAS if p.get('senado')}
 cota_sen = collections.defaultdict(lambda: collections.defaultdict(float))
-for y in range(2023, ANO + 1):
-    c = anual(f'https://www.senado.leg.br/transparencia/LAI/verba/despesa_ceaps_{y}.csv', f's{y}.csv', y)
-    if not c: continue
-    with open(c, encoding='latin-1', newline='') as f:
-        next(f)  # primeira linha é a data de atualização
-        for r in csv.DictReader(f, delimiter=';'):
-            k = sen_nomes.get(norm(r['SENADOR']))
-            if k: cota_sen[k][y] += float((r['VALOR_REEMBOLSADO'] or '0').replace(',', '.'))
-    os.remove(c)
+try:
+    for y in range(2023, ANO + 1):
+        c = anual(f'https://www.senado.leg.br/transparencia/LAI/verba/despesa_ceaps_{y}.csv', f's{y}.csv', y)
+        if not c: continue
+        with open(c, encoding='latin-1', newline='') as f:
+            next(f)  # primeira linha é a data de atualização
+            for r in csv.DictReader(f, delimiter=';'):
+                k = sen_nomes.get(norm(r['SENADOR']))
+                if k: cota_sen[k][y] += float((r['VALOR_REEMBOLSADO'] or '0').replace(',', '.'))
+        os.remove(c)
+except Falha as e: sem_fonte('s', 'Senado', e)
 fcota = {}
 for p in PESSOAS:
     o = {}
@@ -221,6 +251,9 @@ def cota_ant(p):
     return {**({'c': {'cota': p['camara'].get('cota', {}), 'cotaCat': p['camara'].get('cotaCat', [])}} if p.get('camara') else {}),
             **({'s': p['senado'].get('cota', {})} if p.get('senado') else {})}
 ANT = {p['sq']: cota_ant(p) for p in PESSOAS}
+for sq, o in fcota.items():
+    if 'c' in SEM_COTA and 'c' in o: o['c'] = json.loads(json.dumps(ANT[sq].get('c') or {'cota': {}, 'cotaCat': []}))
+    if 's' in SEM_COTA and 's' in o: o['s'] = dict(ANT[sq].get('s') or {})
 pega = {'c': lambda o: (o.get('c') or {}).get('cota', {}), 's': lambda o: o.get('s') or {}}
 for fonte, nome in (('c', 'Câmara'), ('s', 'Senado')):
     mantidos = []
@@ -229,7 +262,7 @@ for fonte, nome in (('c', 'Câmara'), ('s', 'Senado')):
         velho = sum(pega[fonte](o).get(y, 0) for o in ANT.values())
         if velho > 0 and novo < velho * 0.98:
             mantidos.append(y)
-            status['avisos'].append(f'cota da {nome} {y}: fonte trouxe R$ {novo:,.0f} contra R$ {velho:,.0f} antes; ficaram os valores anteriores')
+            status['avisos'].append(f'cota: {nome} {y}: fonte trouxe R$ {novo:,.0f} contra R$ {velho:,.0f} antes; ficaram os valores anteriores')
             for sq, o in fcota.items():
                 if fonte in o:
                     v = pega[fonte](ANT.get(sq, {})).get(y)
@@ -299,8 +332,7 @@ fed = {'geradoEm': HOJE.isoformat(), 'cota': fcota, 'noticias': noticias}
 erros = []
 def queda(nome, novo, velho, limite=0.9):
     if velho and novo < velho * limite: erros.append(f'{nome}: {novo} contra {velho} na execução anterior')
-ST_ANT = json.load(open(os.path.join(OUT, 'status.json'), encoding='utf-8')) if os.path.exists(os.path.join(OUT, 'status.json')) else {}
-queda('proposições da Câmara', len(props), ST_ANT.get('proposicoes', 0))
+queda('proposições da Câmara', n_props, ST_ANT.get('proposicoes', 0))
 if CAM_ANT:
     queda('deputados com proposições', len(ag), len(CAM_ANT['ag']))
     queda('autorias somadas dos deputados', sum(a['k']['total'] for a in ag.values()), sum(a['k']['total'] for a in CAM_ANT['ag'].values()))
@@ -319,7 +351,7 @@ b_cam, n_cam = para_b64(cam)
 b_fed, n_fed = para_b64(fed)
 open(os.path.join(OUT, 'camara.b64'), 'w', encoding='ascii').write(b_cam)
 open(os.path.join(OUT, 'federal.b64'), 'w', encoding='ascii').write(b_fed)
-status.update({'camaraAte': REF, 'proposicoes': len(props), 'deputadosComProposicoes': len(ag), 'listas': {k: len(v) for k, v in lista.items()},
+status.update({'camaraAte': REF, 'camaraGeradoEm': cam.get('geradoEm'), 'proposicoes': n_props, 'deputadosComProposicoes': len(ag), 'listas': {k: len(v) for k, v in lista.items()},
                'parlamentaresComCota': len(fcota), 'pessoasComNoticias': sum(1 for v in noticias.values() if v), 'falhasNoticias': falhas,
                'kb': {'camara': len(b_cam) // 1024, 'federal': len(b_fed) // 1024}})
 json.dump(status, open(os.path.join(OUT, 'status.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
