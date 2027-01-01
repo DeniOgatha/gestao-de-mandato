@@ -1,0 +1,28 @@
+{
+ "execucao": "2027-01-01",
+ "avisos": [
+  "proposicoes-2027.csv ainda não está disponível: o ano 2027 ficou sem esse arquivo",
+  "proposicoesAutores-2027.csv ainda não está disponível: o ano 2027 ficou sem esse arquivo",
+  "proposicoesTemas-2027.csv ainda não está disponível: o ano 2027 ficou sem esse arquivo",
+  "Ano-2027.csv.zip ainda não está disponível: o ano 2027 ficou sem esse arquivo",
+  "cota: Câmara 2023: fonte trouxe R$ -134,842,971 contra R$ 217,663,016 antes; ficaram os valores anteriores",
+  "cota: Câmara 2024: fonte trouxe R$ -150,912,834 contra R$ 225,033,777 antes; ficaram os valores anteriores",
+  "cota: Câmara 2025: fonte trouxe R$ -150,179,866 contra R$ 221,073,784 antes; ficaram os valores anteriores",
+  "cota: Câmara 2026: fonte trouxe R$ -144,007,977 contra R$ 173,631,760 antes; ficaram os valores anteriores"
+ ],
+ "camaraAte": "2026-12-31",
+ "camaraGeradoEm": "2027-01-01",
+ "proposicoes": 429751,
+ "deputadosComProposicoes": 700,
+ "listas": {
+  "156190": 2814,
+  "220705": 178
+ },
+ "parlamentaresComCota": 754,
+ "pessoasComNoticias": 954,
+ "falhasNoticias": 0,
+ "kb": {
+  "camara": 414,
+  "federal": 1750
+ }
+}
